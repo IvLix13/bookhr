@@ -2,24 +2,19 @@
 
 import base64
 import hashlib
-import importlib.util
 import json
 import time
 from datetime import date
-from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 import pytest
-from alembic.migration import MigrationContext
-from alembic.operations import Operations
 from joserfc import jwt
 from joserfc.jwk import RSAKey
 from requests import Response
 from requests.exceptions import ConnectionError
-from sqlalchemy import inspect, text
 
 from app.extensions import db
-from app.models import AuthSource, Role, User
+from app.models import Role, User
 from app.services.employees import create_person_with_employment
 from app.services.sso import init_sso
 
@@ -140,7 +135,6 @@ def test_real_oidc_flow_creates_viewer_and_binds_employee(client, app, provider,
             assert secret not in cookie_data
     with app.app_context():
         user = User.query.one()
-        assert user.sso_subject == "subject-1" and user.sso_issuer == ISSUER
         assert user.auth_source == "sso"
         assert user.employment_id == employment_id
         assert user.password_hash is None
@@ -149,22 +143,27 @@ def test_real_oidc_flow_creates_viewer_and_binds_employee(client, app, provider,
     assert client.get("/api/me").status_code == 401
 
 
-def test_migration_preserves_role_company_and_binding(client, app, provider, seed_company):
+@pytest.mark.parametrize("source", ["ldap", "sso"])
+@pytest.mark.parametrize("role", ["admin", "hr", "viewer"])
+def test_login_preserves_account_role_company_and_binding(client, app, provider, seed_company, source, role):
     with app.app_context():
         _, employment = create_person_with_employment(seed_company.id, "Иванов Иван Иванович", date(2020, 1, 1), "Инженер")
         db.session.commit()
         employment_id = employment.id
-    uid = existing_user(app, company_id=seed_company.id, employment_id=employment_id)
-    assert complete(client, provider).location == BASE_URL + "/"
+    uid = existing_user(app, source=source, role=role, company_id=seed_company.id, employment_id=employment_id)
+    target = "/employees" if role == "viewer" else "/"
+    assert complete(client, provider).location == BASE_URL + target
     with app.app_context():
         user = db.session.get(User, uid)
         assert User.query.count() == 1
-        assert user.role_name == "hr" and user.company_id == seed_company.id
+        assert user.role_name == role and user.company_id == seed_company.id
         assert user.employment_id == employment_id and user.auth_source == "sso"
     client.post("/api/logout")
-    provider["claims"]["preferred_username"] = "renamed-login"
-    assert complete(client, provider).location == BASE_URL + "/"
+    provider["claims"]["preferred_username"] = "IVANOV"
+    assert complete(client, provider).location == BASE_URL + target
     assert client.get("/api/me").get_json()["data"]["id"] == uid
+    with app.app_context():
+        assert User.query.count() == 1
 
 
 @pytest.mark.parametrize("claims", [
@@ -248,7 +247,7 @@ def test_userinfo_fallback_and_subject_check(client, provider):
     assert complete(client, provider).location == BASE_URL + "/employees"
 
 
-@pytest.mark.parametrize("options", [{"source": "local"}, {"is_active": False}, {"sso_subject": "other", "sso_issuer": ISSUER}])
+@pytest.mark.parametrize("options", [{"source": "local"}, {"is_active": False}])
 def test_does_not_take_over_or_reactivate_accounts(client, app, provider, options):
     existing_user(app, **options)
     assert complete(client, provider).location.endswith("sso_error=denied")
@@ -271,21 +270,6 @@ def test_sso_replaces_password_and_ldap_login(client, app, provider, monkeypatch
     client.post("/api/logout")
     provider["claims"]["preferred_username"] = "admin"
     assert complete(client, provider).location.endswith("sso_error=denied")
-
-
-def test_identity_migration_round_trip_preserves_users(app):
-    uid = existing_user(app)
-    spec = importlib.util.spec_from_file_location("sso_migration", Path(__file__).parents[1] / "migrations/versions/0028_user_sso_identity.py")
-    migration = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(migration)
-    db.session.remove()
-    with db.engine.begin() as connection:
-        with Operations.context(MigrationContext.configure(connection)):
-            migration.downgrade()
-            assert "sso_subject" not in {c["name"] for c in inspect(connection).get_columns("users")}
-            migration.upgrade()
-            assert connection.execute(text("SELECT id FROM users")).scalar() == uid
-            assert connection.execute(text("SELECT auth_source FROM users")).scalar() == AuthSource.LDAP.value
 
 
 def test_expired_state_is_rejected_before_token_exchange(client, provider):
@@ -324,16 +308,3 @@ def test_logout_csrf_and_token_rotation(client, app, provider):
     assert client.post("/api/logout").status_code == 403
     assert client.post("/api/logout", headers={"X-CSRF-Token": csrf}).status_code == 200
     assert client.get("/api/me").status_code == 401
-
-
-def test_migration_compiles_for_postgresql():
-    from io import StringIO
-    spec = importlib.util.spec_from_file_location("sso_pg", Path(__file__).parents[1] / "migrations/versions/0028_user_sso_identity.py")
-    migration = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(migration)
-    output = StringIO()
-    context = MigrationContext.configure(dialect_name="postgresql", opts={"as_sql": True, "output_buffer": output})
-    with Operations.context(context):
-        migration.upgrade()
-        migration.downgrade()
-    assert "ADD CONSTRAINT uq_users_sso_identity UNIQUE (sso_issuer, sso_subject)" in output.getvalue()

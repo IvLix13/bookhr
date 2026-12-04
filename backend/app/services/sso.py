@@ -1,4 +1,4 @@
-"""EsaSso OIDC client and conservative migration of existing LDAP accounts."""
+"""EsaSso OIDC client using the existing Bookhr username."""
 
 from __future__ import annotations
 
@@ -89,11 +89,8 @@ def verified_userinfo(client, token):
 
 
 def resolve_sso_user(claims):
-    """Stage account changes. Caller commits identity binding and login together."""
+    """Find or create an account by the verified corporate login."""
     config = current_app.config
-    issuer, subject = claims.get("iss"), claims.get("sub")
-    if issuer != config["ESASSO_ISSUER"] or not isinstance(subject, str) or not subject or len(subject) > 255:
-        raise SsoAccessDenied("Invalid SSO identity")
     required = config["ESASSO_REQUIRED_ROLE"]
     if required:
         roles = claims.get(config["ESASSO_ROLES_CLAIM"], [])
@@ -102,40 +99,34 @@ def resolve_sso_user(claims):
         if not isinstance(roles, list) or required not in roles:
             raise SsoAccessDenied("Required SSO group is missing")
 
-    user = User.query.filter_by(sso_issuer=issuer, sso_subject=subject).with_for_update().first()
+    username = claims.get(config["ESASSO_USERNAME_CLAIM"])
+    if not isinstance(username, str) or not username.strip() or len(username.strip()) > 64:
+        raise SsoAccessDenied("Missing or invalid username claim")
+    username = username.strip()
+    if username.casefold() == config["SSO_LOCAL_ADMIN_USERNAME"].casefold():
+        raise SsoAccessDenied("Reserved local administrator")
+    matches = User.query.filter(func.lower(User.username) == username.lower()).with_for_update().all()
+    if len(matches) > 1:
+        raise SsoAccessDenied("Ambiguous existing username")
+    user = matches[0] if matches else None
+    if user is not None and user.auth_source not in {AuthSource.LDAP.value, AuthSource.SSO.value}:
+        raise SsoAccessDenied("Local account cannot use SSO")
     if user is None:
-        username = claims.get(config["ESASSO_USERNAME_CLAIM"])
-        if not isinstance(username, str) or not username.strip() or len(username.strip()) > 64:
-            raise SsoAccessDenied("Missing or invalid username claim")
-        username = username.strip()
-        if username.casefold() == config["SSO_LOCAL_ADMIN_USERNAME"].casefold():
-            raise SsoAccessDenied("Reserved local administrator")
-        matches = User.query.filter(func.lower(User.username) == username.lower()).with_for_update().all()
-        if len(matches) > 1:
-            raise SsoAccessDenied("Ambiguous existing username")
-        user = matches[0] if matches else None
-        if user is not None:
-            # Only unbound LDAP accounts can migrate by login. Never claim a local
-            # account or rebind an SSO account to a different subject/issuer.
-            if user.auth_source != AuthSource.LDAP.value or user.sso_subject or user.sso_issuer:
-                raise SsoAccessDenied("Existing account cannot be linked automatically")
-        else:
-            if db.session.get(Company, config["SSO_COMPANY_ID"]) is None:
-                raise SsoAccessDenied("SSO company is not configured")
-            role = Role.query.filter_by(name=RoleName.VIEWER.value).first()
-            if role is None:
-                role = Role(name=RoleName.VIEWER.value)
-                db.session.add(role)
-                db.session.flush()
-            user = User(username=username, full_name=username, role_id=role.id,
-                        company_id=config["SSO_COMPANY_ID"], auth_source=AuthSource.SSO.value, is_active=True)
-            db.session.add(user)
+        if db.session.get(Company, config["SSO_COMPANY_ID"]) is None:
+            raise SsoAccessDenied("SSO company is not configured")
+        role = Role.query.filter_by(name=RoleName.VIEWER.value).first()
+        if role is None:
+            role = Role(name=RoleName.VIEWER.value)
+            db.session.add(role)
+            db.session.flush()
+        user = User(username=username, full_name=username, role_id=role.id,
+                    company_id=config["SSO_COMPANY_ID"], auth_source=AuthSource.SSO.value, is_active=True)
+        db.session.add(user)
     if not user.is_active or user.is_locked():
         raise SsoAccessDenied("Account disabled or locked")
     full_name = claims.get("name")
     if isinstance(full_name, str) and full_name.strip():
         user.full_name = full_name.strip()[:256]
-    user.sso_issuer, user.sso_subject = issuer, subject
     user.auth_source = AuthSource.SSO.value
     user.password_hash = None
     user.must_change_password = False
