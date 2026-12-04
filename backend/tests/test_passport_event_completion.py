@@ -20,6 +20,7 @@ def test_completing_passport_event_registers_new_passport(hr_client, seed_compan
                 person_id=employment.person_id,
                 valid_until=date(2026, 9, 1),
                 is_active=True,
+                manual_status="extra_1",
             )
         )
         db.session.commit()
@@ -47,6 +48,7 @@ def test_completing_passport_event_registers_new_passport(hr_client, seed_compan
         assert active is not None
         assert active.valid_until == expected_until
         assert active.is_active is True
+        assert active.manual_status is None
 
         old_passports = Passport.query.filter_by(
             person_id=employment.person_id,

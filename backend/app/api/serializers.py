@@ -35,7 +35,7 @@ from app.services.grade_catalog import grade_usage_employment_ids
 from app.services.grades import compute_grade_eligibility
 from app.services.passports import (
     calculate_passport_renewal_date,
-    compute_passport_status,
+    effective_passport_status,
     passport_days_left,
 )
 from app.services.rule_engine import (
@@ -135,7 +135,7 @@ def employment_to_dict(employment: Employment) -> dict:
         "contract_term_years": contract.term_years if contract else None,
         "contract_days_left": (contract.end_date - today).days if contract else None,
         "passport_until": passport.valid_until.isoformat() if passport else None,
-        "passport_status": compute_passport_status(passport.valid_until)
+        "passport_status": effective_passport_status(passport)
         if passport
         else None,
         "passport_days_left": passport_days_left(passport.valid_until) if passport else None,
@@ -221,10 +221,12 @@ def passport_row_to_dict(person: Person, employment: Employment | None = None) -
     return {
         "person_uuid": str(person.uuid),
         "employment_id": employment.id if employment else None,
+        "passport_id": passport.id if passport else None,
+        "manual_status": passport.manual_status if passport else None,
         "full_name": get_current_name(person),
         "valid_until": passport.valid_until.isoformat() if passport else None,
         "days_left": passport_days_left(passport.valid_until, today) if passport else None,
-        "status": compute_passport_status(passport.valid_until, today) if passport else None,
+        "status": effective_passport_status(passport, today) if passport else None,
     }
 
 

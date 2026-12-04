@@ -375,6 +375,9 @@ def test_viewer_reads_and_maintains_only_own_department(viewer_client, hr_client
     assert updated["curator_name"] == "Сидоров Сидор"
     saved = data(patch_cell(viewer_client, plan, column, planned_date="2026-10-01"))
     assert saved["planned_date"] == "2026-10-01"
+    exempt = data(patch_cell(viewer_client, plan, column, version=saved["version"], is_not_required=True))
+    assert exempt["is_not_required"] is True
+    assert data(viewer_client.get(url))["cells"][str(column["id"])]["is_not_required"] is True
     assert data(viewer_client.post("/api/onboarding/plans", json={"employment_id": viewer_employment_id}), 201)
 
     with hr_client.application.app_context():

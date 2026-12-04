@@ -277,6 +277,10 @@ export const api = {
   }) => request('/api/grades/assign', { method: 'POST', body: JSON.stringify(body) }),
   passports: (params: TableQueryParams = {}) =>
     request<Paginated<unknown>>(`/api/passports${buildQuery(params)}`),
+  updatePassportStatus: (id: number, body: {
+    manual_status: 'extra_1' | 'extra_2' | null
+    expected_manual_status: 'extra_1' | 'extra_2' | null
+  }) => request(`/api/passports/${id}/status`, { method: 'PATCH', body: JSON.stringify(body) }),
   tenure: (params: TableQueryParams = {}) =>
     request<Paginated<unknown>>(`/api/tenure${buildQuery(params)}`),
   updateTenureAward: (
