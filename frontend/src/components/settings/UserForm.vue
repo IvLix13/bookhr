@@ -121,7 +121,7 @@ async function submit() {
     <header class="form-header">
       <h3>{{ isEdit ? 'Редактировать пользователя' : 'Новый пользователь' }}</h3>
       <p v-if="initial">
-        {{ initial.username }} · {{ initial.auth_source === 'ldap' ? 'LDAP' : 'Локальный' }}
+        {{ initial.username }} · {{ { ldap: 'LDAP', sso: 'SSO', local: 'Локальный' }[initial.auth_source] }}
       </p>
     </header>
 

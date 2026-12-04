@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { postLoginNavigation } from '@/router/access'
 import { useAuthStore } from '@/stores/auth'
 import { localizeApiMessage } from '@/utils/labels'
+import { api } from '@/api/client'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -12,6 +13,40 @@ const username = ref('')
 const password = ref('')
 const error = ref('')
 const submitting = ref(false)
+const configLoading = ref(true)
+const configFailed = ref(false)
+const ssoEnabled = ref(false)
+const showLocalLogin = ref(false)
+
+const ssoErrors: Record<string, string> = {
+  denied: 'Вход запрещён. Проверьте доступ к приложению у администратора.',
+  failed: 'Не удалось завершить вход через SSO. Попробуйте ещё раз.',
+  unavailable: 'Сервис SSO временно недоступен. Попробуйте позже.',
+}
+if (typeof route.query.sso_error === 'string') {
+  error.value = ssoErrors[route.query.sso_error] ?? ssoErrors.failed ?? ''
+}
+
+async function loadConfig() {
+  configLoading.value = true
+  if (configFailed.value) error.value = ''
+  configFailed.value = false
+  try {
+    ssoEnabled.value = (await api.authConfig()).sso_enabled
+  } catch {
+    configFailed.value = true
+    error.value = 'Не удалось загрузить параметры входа.'
+  } finally {
+    configLoading.value = false
+  }
+}
+onMounted(loadConfig)
+
+function startSso() {
+  const params = new URLSearchParams()
+  if (typeof route.query.redirect === 'string') params.set('next', route.query.redirect)
+  window.location.assign(`/api/auth/sso/login?${params}`)
+}
 
 async function submit() {
   error.value = ''
@@ -32,22 +67,32 @@ async function submit() {
 
 <template>
   <div class="login-page">
-    <form class="card login-card" @submit.prevent="submit">
+    <div class="card login-card">
       <h1>Учет кадровых событий</h1>
       <p>Вход в систему</p>
-      <label>
-        Логин
-        <input v-model="username" autocomplete="username" required />
-      </label>
-      <label>
-        Пароль
-        <input v-model="password" type="password" autocomplete="current-password" required />
-      </label>
-      <p v-if="error" class="error">{{ error }}</p>
-      <button class="btn" type="submit" :disabled="submitting">
-        {{ submitting ? 'Вход...' : 'Войти' }}
-      </button>
-    </form>
+      <p v-if="configLoading">Загрузка…</p>
+      <p v-if="error" class="error" role="alert">{{ error }}</p>
+      <button v-if="configFailed" class="btn" type="button" @click="loadConfig">Повторить</button>
+      <template v-if="!configLoading && !configFailed">
+        <button v-if="ssoEnabled" class="btn" type="button" @click="startSso">Войти через SSO</button>
+        <button v-if="ssoEnabled" class="local-toggle" type="button" :aria-expanded="showLocalLogin" @click="showLocalLogin = !showLocalLogin">
+          Локальный администратор
+        </button>
+        <form v-if="!ssoEnabled || showLocalLogin" class="login-form" @submit.prevent="submit">
+          <label>
+            Логин
+            <input v-model="username" autocomplete="username" required />
+          </label>
+          <label>
+            Пароль
+            <input v-model="password" type="password" autocomplete="current-password" required />
+          </label>
+          <button class="btn" type="submit" :disabled="submitting">
+            {{ submitting ? 'Вход...' : 'Войти' }}
+          </button>
+        </form>
+      </template>
+    </div>
   </div>
 </template>
 
@@ -64,6 +109,19 @@ async function submit() {
   padding: 2rem;
   display: grid;
   gap: 1rem;
+}
+
+.login-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.local-toggle {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 label {

@@ -20,6 +20,7 @@ class RoleName(str, Enum):
 class AuthSource(str, Enum):
     LOCAL = "local"
     LDAP = "ldap"
+    SSO = "sso"
 
 
 class Role(db.Model, TimestampMixin):
@@ -33,6 +34,7 @@ class Role(db.Model, TimestampMixin):
 
 class User(UserMixin, db.Model, TimestampMixin):
     __tablename__ = "users"
+    __table_args__ = (db.UniqueConstraint("sso_issuer", "sso_subject", name="uq_users_sso_identity"),)
 
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(64), unique=True, nullable=False)
@@ -42,6 +44,8 @@ class User(UserMixin, db.Model, TimestampMixin):
     role_id = db.Column(db.Integer, db.ForeignKey("roles.id"), nullable=False)
     company_id = db.Column(db.Integer, db.ForeignKey("companies.id"), nullable=False, default=1)
     auth_source = db.Column(db.String(16), default=AuthSource.LOCAL.value, nullable=False)
+    sso_issuer = db.Column(db.String(512), nullable=True)
+    sso_subject = db.Column(db.String(255), nullable=True)
     failed_login_attempts = db.Column(db.Integer, default=0, nullable=False)
     locked_until = db.Column(db.DateTime(timezone=True), nullable=True)
     must_change_password = db.Column(db.Boolean, default=False, nullable=False)

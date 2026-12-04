@@ -31,6 +31,10 @@ def create_app(config_name: str | None = None) -> Flask:
     login_manager.init_app(app)
     limiter.init_app(app)
 
+    from app.services.sso import init_sso
+
+    init_sso(app)
+
     from app.models import User  # noqa: F401 — register models
 
     @login_manager.user_loader

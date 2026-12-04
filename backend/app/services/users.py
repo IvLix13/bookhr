@@ -48,6 +48,8 @@ def count_active_admins(*, exclude_id: int | None = None) -> int:
 
 
 def is_break_glass_user(user: User) -> bool:
+    if current_app.config.get("SSO_ENABLED"):
+        return user.username == current_app.config["SSO_LOCAL_ADMIN_USERNAME"]
     if not current_app.config.get("LDAP_ENABLED"):
         return False
     return user.username == current_app.config["LDAP_LOCAL_ADMIN_USERNAME"]
