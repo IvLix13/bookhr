@@ -209,6 +209,8 @@ export interface GradeRow {
 }
 
 export interface PassportRow {
+  passport_id: number | null
+  manual_status: 'extra_1' | 'extra_2' | null
   person_uuid: string
   employment_id: number | null
   full_name: string | null

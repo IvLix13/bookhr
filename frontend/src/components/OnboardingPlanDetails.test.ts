@@ -19,6 +19,8 @@ describe('Plan table search and states', () => {
 
   it('searches visible labels, dates and values without changing row identity', async () => {
     const w = mount(Details, { props: { plan, columns, today: '2026-10-28', editable: true } })
+    expect(w.text()).toContain('отметить «Не нужно»')
+    expect(w.get('.cell-button').text()).toContain('Изменить')
     for (const q of [' охрана ', 'ВЫПОЛНЕНО', '14 октября 2026', 'Пропуск']) {
       await w.get('input').setValue(q)
       expect(w.findAll('tbody tr')).toHaveLength(1)

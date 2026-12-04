@@ -1,4 +1,4 @@
-export type PassportStatus = 'ok' | 'requires_preparation' | 'expired'
+export type PassportStatus = 'ok' | 'requires_preparation' | 'expired' | 'extra_1' | 'extra_2'
 export type EventStatus = 'planned' | 'completed' | 'cancelled' | 'overdue'
 export type RewardStatus =
   | 'not_delivered'
@@ -18,6 +18,8 @@ const PASSPORT_STATUS_MAP: Record<PassportStatus, StatusMeta> = {
   ok: { label: 'Сделан', variant: 'success' },
   requires_preparation: { label: 'Подготовить документы', variant: 'warning' },
   expired: { label: 'Просрочен', variant: 'danger' },
+  extra_1: { label: 'Доп. статус 1', variant: '' },
+  extra_2: { label: 'Доп. статус 2', variant: '' },
 }
 
 const EVENT_STATUS_MAP: Record<EventStatus, StatusMeta> = {

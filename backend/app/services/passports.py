@@ -28,3 +28,7 @@ def compute_passport_status(valid_until: date, reference: date | None = None) ->
 
 def passport_days_left(valid_until: date, reference: date | None = None) -> int:
     return days_until(valid_until, reference)
+
+
+def effective_passport_status(passport, reference: date | None = None) -> str:
+    return passport.manual_status or compute_passport_status(passport.valid_until, reference)
