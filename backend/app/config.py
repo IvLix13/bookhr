@@ -74,6 +74,21 @@ class BaseConfig:
     LDAP_DEFAULT_ROLE = os.getenv("LDAP_DEFAULT_ROLE", "viewer")
     LDAP_LOCAL_ADMIN_USERNAME = os.getenv("LDAP_LOCAL_ADMIN_USERNAME", "admin")
 
+    SSO_ENABLED = _env_bool("SSO_ENABLED")
+    ESASSO_ISSUER = os.getenv("ESASSO_ISSUER", "").strip()
+    ESASSO_CLIENT_ID = os.getenv("ESASSO_CLIENT_ID", "")
+    ESASSO_CLIENT_SECRET = os.getenv("ESASSO_CLIENT_SECRET", "")
+    APP_BASE_URL = os.getenv("APP_BASE_URL", "").rstrip("/")
+    ESASSO_SCOPE = os.getenv("ESASSO_SCOPE", "openid profile roles")
+    ESASSO_USERNAME_CLAIM = os.getenv("ESASSO_USERNAME_CLAIM", "preferred_username")
+    ESASSO_ROLES_CLAIM = os.getenv("ESASSO_ROLES_CLAIM", "role")
+    ESASSO_REQUIRED_ROLE = os.getenv("ESASSO_REQUIRED_ROLE", "")
+    ESASSO_INSECURE_TLS = os.getenv("ESASSO_INSECURE_TLS", "0").lower() in {"1", "true"}
+    ESASSO_CA_FILE = os.getenv("ESASSO_CA_FILE", "")
+    ESASSO_TIMEOUT = float(os.getenv("ESASSO_TIMEOUT", "10"))
+    SSO_COMPANY_ID = int(os.getenv("SSO_COMPANY_ID", "1"))
+    SSO_LOCAL_ADMIN_USERNAME = os.getenv("SSO_LOCAL_ADMIN_USERNAME", LDAP_LOCAL_ADMIN_USERNAME)
+
     LOGIN_RATE_LIMIT = os.getenv("LOGIN_RATE_LIMIT", "10 per minute")
     NOTIFICATION_MAX_ATTEMPTS = int(os.getenv("NOTIFICATION_MAX_ATTEMPTS", "10"))
     NOTIFICATION_BATCH_SIZE = int(os.getenv("NOTIFICATION_BATCH_SIZE", "100"))
@@ -96,6 +111,7 @@ class TestingConfig(BaseConfig):
     WTF_CSRF_ENABLED = False
     SESSION_COOKIE_SECURE = False
     LDAP_ENABLED = False
+    SSO_ENABLED = False
     RATELIMIT_ENABLED = False
     ADMIN_DEFAULT_PASSWORD = "test-seed-password"
 

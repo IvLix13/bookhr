@@ -20,6 +20,7 @@ class RoleName(str, Enum):
 class AuthSource(str, Enum):
     LOCAL = "local"
     LDAP = "ldap"
+    SSO = "sso"
 
 
 class Role(db.Model, TimestampMixin):

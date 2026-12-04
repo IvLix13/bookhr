@@ -26,7 +26,7 @@ const columns: ColumnDef<UserListItem>[] = [
   {
     key: 'auth_source',
     label: 'Источник',
-    getValue: (row) => (row.auth_source === 'ldap' ? 'LDAP' : 'Локальный'),
+    getValue: (row) => ({ ldap: 'LDAP', sso: 'SSO', local: 'Локальный' }[row.auth_source]),
   },
   {
     key: 'is_active',
@@ -102,7 +102,7 @@ async function unlockUser(row: UserListItem) {
         <h3>Пользователи и роли</h3>
         <p class="hint">
           Управление локальными учётными записями и назначением ролей admin, hr, viewer.
-          LDAP-пользователи создаются при первом входе.
+          Пользователи LDAP и SSO создаются при первом входе.
         </p>
       </div>
       <button v-if="!creating && !editing" class="btn" type="button" @click="startCreate">

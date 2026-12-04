@@ -113,6 +113,7 @@ function triggerDownload(blob: Blob, filename: string) {
 }
 
 export const api = {
+  authConfig: () => request<{ sso_enabled: boolean }>('/api/auth/config'),
   refreshPersonalDocumentErrors: () =>
     request<PersonalDocumentErrorsResult>('/api/personal-document-errors/refresh', { method: 'POST' }),
   downloadPersonalDocumentErrors: async () => {

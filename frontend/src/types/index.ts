@@ -21,7 +21,7 @@ export interface User {
 }
 
 export type UserRole = 'admin' | 'hr' | 'viewer'
-export type AuthSource = 'local' | 'ldap'
+export type AuthSource = 'local' | 'ldap' | 'sso'
 
 export interface RoleItem {
   id: number
