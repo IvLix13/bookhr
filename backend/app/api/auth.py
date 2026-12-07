@@ -142,7 +142,13 @@ def register_routes(bp, sso_bp):
             return _sso_error("denied")
         except (OAuthError, JoseError, RequestException, ValueError, RuntimeError, KeyError) as exc:
             db.session.rollback()
-            current_app.logger.warning("SSO callback failed (%s)", type(exc).__name__)
+            claim = getattr(exc, "claim", None) if isinstance(exc, JoseError) else None
+            if not isinstance(claim, str) or claim not in {
+                "iss", "sub", "aud", "exp", "iat", "nbf", "nonce",
+                "auth_time", "amr", "azp", "at_hash", "acr",
+            }:
+                claim = "unknown"
+            current_app.logger.warning("SSO callback failed (%s, claim=%s)", type(exc).__name__, claim)
             return _sso_error("failed")
         target = safe_next_path(session.get("sso_next"))
         if target is None:

@@ -322,3 +322,43 @@ def test_legacy_callback_finishes_an_existing_flow(client, provider):
     response = client.get("/api/auth/sso/callback", query_string={"code": "auth-code", "state": state})
     assert response.location == BASE_URL + "/employees"
     assert client.get("/api/me").get_json()["data"]["username"] == "ivanov"
+
+
+@pytest.mark.parametrize("claim,value,error,field", [
+    ("iss", "https://different-issuer.example.test/", "InvalidClaimError", "iss"),
+    ("aud", "different-client-id", "MissingClaimError", "azp"),
+    ("nonce", "different-login-nonce", "InvalidClaimError", "nonce"),
+])
+def test_failed_claim_is_logged_without_values(client, app, provider, caplog, claim, value, error, field):
+    provider["claims"][claim] = value
+    app.logger.addHandler(caplog.handler)
+    try:
+        response = complete(client, provider)
+    finally:
+        app.logger.removeHandler(caplog.handler)
+    assert response.location.endswith("sso_error=failed")
+    messages = "\n".join(record.getMessage() for record in caplog.records)
+    assert f"SSO callback failed ({error}, claim={field})" in messages
+    for secret in (value, "private-access-token", "server-only-secret", "auth-code"):
+        assert secret not in messages
+    assert client.get("/api/me").status_code == 401
+
+
+@pytest.mark.parametrize("claim,expected", [("iss", "iss"), ("private-claim-value\ninjected", "unknown")])
+def test_claim_diagnostics_do_not_log_custom_descriptions(client, app, provider, monkeypatch, caplog, claim, expected):
+    from joserfc.errors import InvalidClaimError
+    state = start(client, provider)
+
+    def reject_token(**kwargs):
+        raise InvalidClaimError(claim, description="private-description-with-token")
+
+    monkeypatch.setattr(app.extensions["bookhr_sso"].esasso, "authorize_access_token", reject_token)
+    app.logger.addHandler(caplog.handler)
+    try:
+        response = client.get("/auth/callback", query_string={"code": "auth-code", "state": state})
+    finally:
+        app.logger.removeHandler(caplog.handler)
+    assert response.location.endswith("sso_error=failed")
+    messages = "\n".join(record.getMessage() for record in caplog.records)
+    assert f"SSO callback failed (InvalidClaimError, claim={expected})" in messages
+    assert "private-description" not in messages and "private-claim-value" not in messages
