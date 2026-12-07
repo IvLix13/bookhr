@@ -37,6 +37,10 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 5173,
     proxy: {
+      '/auth/callback': {
+        target: 'http://127.0.0.1:3005',
+        changeOrigin: true,
+      },
       '/api': {
         target: 'http://127.0.0.1:3005',
         changeOrigin: true,

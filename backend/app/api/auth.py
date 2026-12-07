@@ -93,7 +93,7 @@ def _authenticate_ldap(username: str, password: str) -> User | None:
     return user
 
 
-def register_routes(bp):
+def register_routes(bp, sso_bp):
     @bp.get("/auth/config")
     def auth_config():
         response = make_response(api_response({"sso_enabled": current_app.config["SSO_ENABLED"]}))
@@ -109,7 +109,7 @@ def register_routes(bp):
         session["sso_next"] = safe_next_path(request.args.get("next"))
         try:
             response = sso_client().authorize_redirect(
-                f'{current_app.config["APP_BASE_URL"]}/api/auth/sso/callback',
+                f'{current_app.config["APP_BASE_URL"]}/auth/callback',
                 response_mode="query",
             )
         except (OAuthError, RequestException, ValueError, RuntimeError) as exc:
@@ -118,6 +118,7 @@ def register_routes(bp):
         response.headers["Cache-Control"] = "no-store"
         return response
 
+    @sso_bp.get("/callback")
     @bp.get("/auth/sso/callback")
     @limiter.limit(lambda: current_app.config["LOGIN_RATE_LIMIT"])
     def sso_callback():
@@ -137,11 +138,20 @@ def register_routes(bp):
             db.session.commit()
         except (SsoAccessDenied, IntegrityError) as exc:
             db.session.rollback()
-            current_app.logger.warning("SSO account access denied (%s)", type(exc).__name__)
+            # SsoAccessDenied messages are fixed internal reasons without claim values.
+            # Database errors can contain account data, so keep their details out of logs.
+            reason = str(exc) if isinstance(exc, SsoAccessDenied) else "Account data conflict"
+            current_app.logger.warning("SSO account access denied (%s): %s", type(exc).__name__, reason)
             return _sso_error("denied")
         except (OAuthError, JoseError, RequestException, ValueError, RuntimeError, KeyError) as exc:
             db.session.rollback()
-            current_app.logger.warning("SSO callback failed (%s)", type(exc).__name__)
+            claim = getattr(exc, "claim", None) if isinstance(exc, JoseError) else None
+            if not isinstance(claim, str) or claim not in {
+                "iss", "sub", "aud", "exp", "iat", "nbf", "nonce",
+                "auth_time", "amr", "azp", "at_hash", "acr",
+            }:
+                claim = "unknown"
+            current_app.logger.warning("SSO callback failed (%s, claim=%s)", type(exc).__name__, claim)
             return _sso_error("failed")
         target = safe_next_path(session.get("sso_next"))
         if target is None:
