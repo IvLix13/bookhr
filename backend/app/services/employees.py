@@ -314,6 +314,9 @@ def sync_passport(person: Person, passport_until: date | None) -> None:
         return
 
     if passport:
+        if passport.valid_until != passport_until:
+            # Legacy employee/import forms specify expiry, not the issue date.
+            passport.valid_from = None
         passport.valid_until = passport_until
         passport.is_active = True
         return
