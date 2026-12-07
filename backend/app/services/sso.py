@@ -68,6 +68,13 @@ def safe_next_path(value):
     return value
 
 
+def _username_value(value):
+    if not isinstance(value, str):
+        return None
+    value = value.strip()
+    return value if value and len(value) <= 64 else None
+
+
 def verified_userinfo(client, token):
     # Authlib validates the ID token signature, audience, issuer, expiry and nonce.
     # Do not accept a bare access token/UserInfo as an OIDC login.
@@ -78,13 +85,22 @@ def verified_userinfo(client, token):
         raise SsoAccessDenied("Unexpected issuer")
     username_claim = current_app.config["ESASSO_USERNAME_CLAIM"]
     roles_claim = current_app.config["ESASSO_ROLES_CLAIM"]
+    needs_username = _username_value(claims.get(username_claim)) is None
+    name = claims.get("name")
+    needs_name = not isinstance(name, str) or not name.strip()
     needs_roles = current_app.config["ESASSO_REQUIRED_ROLE"] and roles_claim not in claims
-    if not claims.get(username_claim) or not claims.get("name") or needs_roles:
+    if needs_username or needs_name or needs_roles:
         profile = client.userinfo(token=token)
         if profile.get("sub") != claims["sub"]:
             raise SsoAccessDenied("UserInfo subject mismatch")
         # Core identity always comes from the signed ID token.
         claims = {**profile, **{key: value for key, value in claims.items() if value is not None}}
+        # Empty/invalid profile fields in ID token must not mask valid UserInfo.
+        # The subject match above ties both responses to the same SSO identity.
+        if needs_username:
+            claims[username_claim] = profile.get(username_claim)
+        if needs_name:
+            claims["name"] = profile.get("name")
     return claims
 
 
@@ -99,10 +115,9 @@ def resolve_sso_user(claims):
         if not isinstance(roles, list) or required not in roles:
             raise SsoAccessDenied("Required SSO group is missing")
 
-    username = claims.get(config["ESASSO_USERNAME_CLAIM"])
-    if not isinstance(username, str) or not username.strip() or len(username.strip()) > 64:
+    username = _username_value(claims.get(config["ESASSO_USERNAME_CLAIM"]))
+    if username is None:
         raise SsoAccessDenied("Missing or invalid username claim")
-    username = username.strip()
     if username.casefold() == config["SSO_LOCAL_ADMIN_USERNAME"].casefold():
         raise SsoAccessDenied("Reserved local administrator")
     matches = User.query.filter(func.lower(User.username) == username.lower()).with_for_update().all()

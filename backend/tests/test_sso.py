@@ -414,3 +414,31 @@ def test_former_ldap_login_with_local_source_can_transition_to_sso(client, app, 
     with app.app_context():
         assert User.query.count() == 1
         assert db.session.get(User, uid).auth_source == "sso"
+
+
+@pytest.mark.parametrize("value", ["", "   ", [], ["invalid-login"], 123, "x" * 65])
+def test_userinfo_username_is_used_when_id_token_value_is_invalid(client, app, provider, value):
+    provider["claims"]["preferred_username"] = value
+    provider["profile"]["preferred_username"] = "  ivanov  "
+    assert complete(client, provider).location == BASE_URL + "/employees"
+    assert client.get("/api/me").get_json()["data"]["username"] == "ivanov"
+    assert any(urlsplit(request.url).path == "/userinfo" for request in provider["requests"])
+    with app.app_context():
+        assert User.query.count() == 1
+
+
+@pytest.mark.parametrize("value", [None, "", ["invalid-login"]])
+def test_invalid_userinfo_username_is_still_denied(client, app, provider, value):
+    provider["claims"]["preferred_username"] = ""
+    provider["profile"]["preferred_username"] = value
+    assert complete(client, provider).location.endswith("sso_error=denied")
+    assert client.get("/api/me").status_code == 401
+    with app.app_context():
+        assert User.query.count() == 0
+
+
+def test_empty_id_token_name_does_not_mask_userinfo_name(client, provider):
+    provider["claims"]["name"] = ""
+    provider["profile"]["name"] = "Иванов Иван Иванович"
+    assert complete(client, provider).location == BASE_URL + "/employees"
+    assert client.get("/api/me").get_json()["data"]["full_name"] == "Иванов Иван Иванович"
