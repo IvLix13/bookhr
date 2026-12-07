@@ -45,6 +45,11 @@ class BaseSchema(Schema):
         unknown = EXCLUDE
 
 
+class UpdatePassportStatusSchema(Schema):
+    manual_status = fields.Str(required=True, allow_none=True, validate=validate.OneOf(("extra_1", "extra_2")))
+    expected_manual_status = fields.Str(required=True, allow_none=True, validate=validate.OneOf(("extra_1", "extra_2")))
+
+
 class DateField(fields.Date):
     """ISO date field with clear validation errors."""
 

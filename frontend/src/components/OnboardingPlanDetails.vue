@@ -19,12 +19,13 @@ watch(() => props.plan.id, () => { query.value = '' })
 <template>
   <section class="plan-details" :aria-label="`Этапы: ${plan.full_name}`">
     <div class="details-header"><div><h4>Этапы и данные плана</h4><span aria-live="polite">Найдено: {{ visible.length }} из {{ columns.length }}</span></div><input v-model="query" type="search" aria-label="Поиск по таблице плана" placeholder="Поиск по таблице…" /></div>
+    <p v-if="editable" class="edit-hint">Нажмите «Изменить» в строке этапа, чтобы изменить даты, состояние или отметить «Не нужно».</p>
     <p v-if="!columns.length">Этапы пока не настроены.</p>
     <div v-else ref="scroll" class="details-scroll" role="region" aria-label="Таблица этапов" tabindex="0">
       <table><thead><tr><th scope="col">Этап / поле</th><th scope="col">Ответственный отдел</th><th scope="col">Плановый срок</th><th scope="col">Выполнено</th><th scope="col">Состояние / значение</th></tr></thead>
         <tbody><tr v-for="column in visible" :key="column.id" :class="{ 'row-completed': isStage(column) && state(column) === 'completed' }">
           <th scope="row">{{ column.title }}</th><td>{{ column.responsible_department || '—' }}</td><td>{{ planned(column) }}</td><td>{{ completed(column) }}</td>
-          <td :class="isStage(column) ? (state(column)?.replace('_', '-') || 'not-required') : ''"><button v-if="editable" type="button" class="cell-button" :aria-label="`${column.title}, ${plan.full_name}: ${cellLabel(plan, column, today)}`" @click="emit('edit', column)"><span class="status" :class="isStage(column) ? state(column) : ''">{{ label(column) }}</span></button><span v-else class="status" :class="isStage(column) ? state(column) : ''">{{ label(column) }}</span></td>
+          <td :class="isStage(column) ? (state(column)?.replace('_', '-') || 'not-required') : ''"><button v-if="editable" type="button" class="cell-button" :aria-label="`${column.title}, ${plan.full_name}: ${cellLabel(plan, column, today)}`" @click="emit('edit', column)"><span class="status" :class="isStage(column) ? state(column) : ''">{{ label(column) }}</span><span class="edit-label">Изменить</span></button><span v-else class="status" :class="isStage(column) ? state(column) : ''">{{ label(column) }}</span></td>
         </tr></tbody>
       </table><p v-if="!visible.length" class="empty">Ничего не найдено</p>
     </div>
@@ -45,6 +46,8 @@ td:nth-child(3), td:nth-child(4) { font-variant-numeric: tabular-nums; }
 .cell-button { background: transparent; border: 0; color: inherit; font: inherit; text-align: left; width: 100%; min-height: 32px; padding: 0; white-space: pre-wrap; } .cell-button:hover { text-decoration: underline; }
 .status { display: inline-block; padding: .25rem .6rem; border-radius: var(--radius-pill); }
 .status.completed { color: #16803c; background: #ccebd8; } .status.in_progress { color: #886200; background: #fff4df; } .status.overdue { color: #b42318; background: #fce6e6; } .not-required { color: var(--muted); }
+.edit-hint { color: var(--muted); font-size: .85rem; margin: 0 0 .75rem; }
+.edit-label { display: block; color: var(--accent); font-size: .8rem; margin-top: .2rem; }
 .empty { padding: 1rem; color: var(--muted); }
 @media (max-width: 640px), (max-height: 650px) { .plan-details { flex: none; } .details-scroll { max-height: 55dvh; } }
 @media (max-width: 640px) { .details-header { flex-wrap: wrap; } input { width: 100%; } }

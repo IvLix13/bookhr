@@ -24,7 +24,7 @@ from app.api.helpers import (
     require_roles,
     sort_sequence_with_nulls_last,
 )
-from app.api.schemas import CreateContractSchema, UpdateContractSchema, UpdateTenureAwardSchema
+from app.api.schemas import CreateContractSchema, UpdateContractSchema, UpdateTenureAwardSchema, UpdatePassportStatusSchema
 from app.api.serializers import (
     contract_to_dict,
     grade_row_to_dict,
@@ -45,6 +45,7 @@ from app.models import (
     RoleName,
 )
 from app.services.employees import get_active_passport
+from app.services.audit import log_audit
 from app.services.events import refresh_overdue_events
 from app.services.grade_catalog import (
     apply_grade_catalog_payload,
@@ -99,7 +100,6 @@ PASSPORT_SORT_FIELDS = {
 
 PASSPORT_SORT_ALIASES = {
     "days_left": "valid_until",
-    "status": "valid_until",
 }
 
 GRADE_ELIGIBLE_NEAREST_SORT = "eligible_date_nearest"
@@ -408,6 +408,11 @@ def register_routes(bp):
         if sort == "full_name":
             query = join_current_person_name(query)
 
+        if sort == "status":
+            rows = [passport_row_to_dict(e.person, e) for e in query.order_by(Employment.id).all()]
+            sort_sequence_with_nulls_last(rows, lambda row: row["status"], reverse=direction == "desc")
+            return api_response(paginate_sequence(rows, page, per_page))
+
         query = apply_sort(query, PASSPORT_SORT_FIELDS, sort, direction)
         return api_response(
             paginate_query(
@@ -417,6 +422,27 @@ def register_routes(bp):
                 per_page,
             )
         )
+
+    @bp.patch("/passports/<int:passport_id>/status")
+    @require_roles(RoleName.ADMIN, RoleName.HR)
+    def update_passport_status(passport_id):
+        payload = load_schema(UpdatePassportStatusSchema)
+        employment = Employment.query.filter_by(
+            company_id=get_request_company_id(), status=EmploymentStatus.ACTIVE.value,
+        ).join(Passport, Passport.person_id == Employment.person_id).filter(
+            Passport.id == passport_id, Passport.is_active.is_(True),
+        ).first_or_404()
+        updated = Passport.query.filter_by(
+            id=passport_id, is_active=True, manual_status=payload["expected_manual_status"],
+        ).update({"manual_status": payload["manual_status"]}, synchronize_session=False)
+        if not updated:
+            db.session.rollback()
+            return api_response(message="Состояние паспорта уже изменено. Обновите таблицу.", status=409)
+        log_audit("update", "passport", passport_id,
+                  {"manual_status": payload["expected_manual_status"]},
+                  {"manual_status": payload["manual_status"]})
+        db.session.commit()
+        return api_response(passport_row_to_dict(employment.person, employment))
 
     @bp.post("/passports")
     @require_roles(RoleName.ADMIN, RoleName.HR)
