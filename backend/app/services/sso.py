@@ -109,8 +109,9 @@ def resolve_sso_user(claims):
     if len(matches) > 1:
         raise SsoAccessDenied("Ambiguous existing username")
     user = matches[0] if matches else None
-    if user is not None and user.auth_source not in {AuthSource.LDAP.value, AuthSource.SSO.value}:
-        raise SsoAccessDenied("Local account cannot use SSO")
+    # Legacy LDAP logins did not update auth_source on existing accounts.
+    # The verified corporate username is the account key, including for those
+    # still labelled local. The reserved local administrator was rejected above.
     if user is None:
         if db.session.get(Company, config["SSO_COMPANY_ID"]) is None:
             raise SsoAccessDenied("SSO company is not configured")

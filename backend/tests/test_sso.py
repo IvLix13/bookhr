@@ -145,7 +145,7 @@ def test_real_oidc_flow_creates_viewer_and_binds_employee(client, app, provider,
     assert client.get("/api/me").status_code == 401
 
 
-@pytest.mark.parametrize("source", ["ldap", "sso"])
+@pytest.mark.parametrize("source", ["local", "ldap", "sso"])
 @pytest.mark.parametrize("role", ["admin", "hr", "viewer"])
 def test_login_preserves_account_role_company_and_binding(client, app, provider, seed_company, source, role):
     with app.app_context():
@@ -249,10 +249,21 @@ def test_userinfo_fallback_and_subject_check(client, provider):
     assert complete(client, provider).location == BASE_URL + "/employees"
 
 
-@pytest.mark.parametrize("options", [{"source": "local"}, {"is_active": False}])
-def test_does_not_take_over_or_reactivate_accounts(client, app, provider, options):
+@pytest.mark.parametrize("options,reason", [
+    ({"is_active": False}, "Account disabled or locked"),
+])
+def test_does_not_reactivate_accounts(client, app, provider, caplog, options, reason):
     existing_user(app, **options)
-    assert complete(client, provider).location.endswith("sso_error=denied")
+    app.logger.addHandler(caplog.handler)
+    try:
+        response = complete(client, provider)
+    finally:
+        app.logger.removeHandler(caplog.handler)
+    assert response.location.endswith("sso_error=denied")
+    messages = "\n".join(record.getMessage() for record in caplog.records)
+    assert f"SSO account access denied (SsoAccessDenied): {reason}" in messages
+    for private_value in ("ivanov", "Secret12345", "private-access-token", "server-only-secret"):
+        assert private_value not in messages
     assert client.get("/api/me").status_code == 401
 
 
@@ -362,3 +373,44 @@ def test_claim_diagnostics_do_not_log_custom_descriptions(client, app, provider,
     messages = "\n".join(record.getMessage() for record in caplog.records)
     assert f"SSO callback failed (InvalidClaimError, claim={expected})" in messages
     assert "private-description" not in messages and "private-claim-value" not in messages
+
+
+def test_database_conflict_diagnostics_hide_sql_and_account_data(client, app, provider, caplog, monkeypatch):
+    from sqlalchemy.exc import IntegrityError
+
+    def conflict(claims):
+        raise IntegrityError("private-sql", {"username": "private-account-data"}, Exception("private-db-detail"))
+
+    monkeypatch.setattr("app.api.auth.resolve_sso_user", conflict)
+    app.logger.addHandler(caplog.handler)
+    try:
+        response = complete(client, provider)
+    finally:
+        app.logger.removeHandler(caplog.handler)
+    assert response.location.endswith("sso_error=denied")
+    messages = "\n".join(record.getMessage() for record in caplog.records)
+    assert "SSO account access denied (IntegrityError): Account data conflict" in messages
+    assert "private-" not in messages
+    assert client.get("/api/me").status_code == 401
+
+
+def test_former_ldap_login_with_local_source_can_transition_to_sso(client, app, provider, monkeypatch):
+    from app.services.ldap_auth import LdapUserInfo
+    uid = existing_user(app, source="local", role="hr")
+    app.config["SSO_ENABLED"] = False
+    monkeypatch.setattr("app.api.auth.authenticate_ldap_user", lambda *args: LdapUserInfo(
+        username="ivanov", full_name="Иванов Иван Иванович",
+    ))
+    response = client.post("/api/login", json={"username": "ivanov", "password": "corporate-password"})
+    assert response.status_code == 200
+    with app.app_context():
+        # Legacy LDAP leaves this marker unchanged on an existing account.
+        assert db.session.get(User, uid).auth_source == "local"
+    client.post("/api/logout")
+    app.config["SSO_ENABLED"] = True
+    assert complete(client, provider).location == BASE_URL + "/"
+    me = client.get("/api/me").get_json()["data"]
+    assert me["id"] == uid and me["role"] == "hr"
+    with app.app_context():
+        assert User.query.count() == 1
+        assert db.session.get(User, uid).auth_source == "sso"

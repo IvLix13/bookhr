@@ -138,7 +138,10 @@ def register_routes(bp, sso_bp):
             db.session.commit()
         except (SsoAccessDenied, IntegrityError) as exc:
             db.session.rollback()
-            current_app.logger.warning("SSO account access denied (%s)", type(exc).__name__)
+            # SsoAccessDenied messages are fixed internal reasons without claim values.
+            # Database errors can contain account data, so keep their details out of logs.
+            reason = str(exc) if isinstance(exc, SsoAccessDenied) else "Account data conflict"
+            current_app.logger.warning("SSO account access denied (%s): %s", type(exc).__name__, reason)
             return _sso_error("denied")
         except (OAuthError, JoseError, RequestException, ValueError, RuntimeError, KeyError) as exc:
             db.session.rollback()
