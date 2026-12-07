@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ref } from 'vue'
+import PassportEditModal from '@/components/PassportEditModal.vue'
 import DataTable from '@/components/DataTable.vue'
 import PageState from '@/components/PageState.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
@@ -8,6 +10,10 @@ import type { ColumnDef } from '@/composables/useDataTable'
 import type { Paginated, PassportRow, TableQueryState } from '@/types'
 import { formatShortDate } from '@/utils/dates'
 import { getPassportStatusMeta } from '@/utils/statuses'
+import { useAuthStore } from '@/stores/auth'
+
+const auth = useAuthStore()
+const editing = ref<PassportRow | null>(null)
 
 const table = useServerTable<PassportRow>({
   tableId: 'passports',
@@ -17,6 +23,10 @@ const table = useServerTable<PassportRow>({
 
 const columns: ColumnDef<PassportRow>[] = [
   { key: 'full_name', label: 'ФИО' },
+  {
+    key: 'valid_from', label: 'Дата выдачи / начала действия',
+    format: (value) => formatShortDate(value as string | null),
+  },
   {
     key: 'valid_until',
     label: 'Действителен до',
@@ -35,7 +45,13 @@ const columns: ColumnDef<PassportRow>[] = [
     getValue: (row) => row.status,
     format: (value) => getPassportStatusMeta(value as string | null).label,
   },
+  ...(auth.canEdit() ? [{ key: 'edit', label: '', sortable: false, filterable: false }] : []),
 ]
+
+async function saved() {
+  editing.value = null
+  await table.reload()
+}
 
 function onQueryUpdate(patch: Partial<TableQueryState>) {
   table.setQuery(patch)
@@ -44,7 +60,7 @@ function onQueryUpdate(patch: Partial<TableQueryState>) {
 
 <template>
   <section class="card page">
-    <header><h2>Паспорта</h2></header>
+    <header class="page-header"><h2>Паспорта</h2><button class="btn ghost" type="button" @click="table.reload()">Обновить</button></header>
     <PageState
       :loading="table.loading.value"
       :refreshing="table.refreshing.value"
@@ -75,8 +91,12 @@ function onQueryUpdate(patch: Partial<TableQueryState>) {
             :variant="getPassportStatusMeta(row.status).variant"
           />
         </template>
+        <template #cell-edit="{ row }">
+          <button v-if="auth.canEdit() && row.id" type="button" class="btn ghost" @click="editing = row">Изменить</button>
+        </template>
       </DataTable>
     </PageState>
+    <PassportEditModal v-if="editing && auth.canEdit()" :row="editing" @close="editing = null" @saved="saved" />
   </section>
 </template>
 
@@ -84,4 +104,5 @@ function onQueryUpdate(patch: Partial<TableQueryState>) {
 .page {
   padding: 1rem;
 }
+.page-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 </style>

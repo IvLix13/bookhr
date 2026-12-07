@@ -38,7 +38,7 @@ from app.models import (
     RoleName,
     User,
 )
-from app.services.event_completion import apply_completion_effects
+from app.services.event_completion import apply_completion_effects, lock_passport_event
 from app.services.attestations import validate_attestation_mutation
 from app.services.events import (
     EventMutationError,
@@ -228,6 +228,7 @@ def register_routes(bp):
         payload = load_schema(EventActionSchema)
         try:
             from app.services.contracts import lock_contract_event, renewal_for, ContractConflict
+            lock_passport_event(event)
             lock_contract_event(event)
             if event.status == EventStatus.COMPLETED.value:
                 if event.event_type == "report" and event.reference_type == "contract":

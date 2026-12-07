@@ -17,7 +17,7 @@ from app.models import (
 )
 from app.services.employees import get_active_contract, get_active_passport, get_current_grade
 from app.services.grades import compute_grade_eligibility
-from app.services.passports import compute_passport_status
+from app.services.passports import effective_passport_status, MANUAL_PASSPORT_STATUSES
 from app.services.events import effective_event_status
 from app.services.tenure import is_tenure_award_pending
 from app.utils.dates import today_moscow
@@ -155,16 +155,17 @@ def build_dashboard_stats(
             tenure_pending[award.milestone_years] += 1
 
     passport_counts = {"ok": 0, "requires_preparation": 0, "expired": 0, "missing": 0}
+    passport_counts.update({status: 0 for status in MANUAL_PASSPORT_STATUSES})
     expiring_90 = 0
     for employment in active_employments:
         passport = get_active_passport(employment.person)
         if not passport:
             passport_counts["missing"] += 1
             continue
-        status = compute_passport_status(passport.valid_until, today)
+        status = effective_passport_status(passport, today)
         passport_counts[status] += 1
         days_left = (passport.valid_until - today).days
-        if 0 <= days_left <= 90:
+        if not passport.manual_status and 0 <= days_left <= 90:
             expiring_90 += 1
 
     grades_assigned = 0

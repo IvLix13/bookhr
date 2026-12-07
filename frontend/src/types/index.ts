@@ -209,6 +209,13 @@ export interface GradeRow {
 }
 
 export interface PassportRow {
+  id: number | null
+  valid_from: string | null
+  manual_status: import('@/utils/statuses').ManualPassportStatus | null
+  updated_at: string | null
+  validity_years: number
+  preparation_months: number
+  preparation_date: string | null
   person_uuid: string
   employment_id: number | null
   full_name: string | null
@@ -271,6 +278,8 @@ export interface DashboardStats {
     requires_preparation: number
     expired: number
     missing: number
+    extra_1?: number
+    extra_2?: number
     expiring_90d: number
   }
 }

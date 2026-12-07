@@ -34,8 +34,10 @@ from app.services.attestations import attestation_mutation_blocked_reason
 from app.services.grade_catalog import grade_usage_employment_ids
 from app.services.grades import compute_grade_eligibility
 from app.services.passports import (
+    effective_passport_status,
+    PASSPORT_PREP_MONTHS,
+    PASSPORT_VALIDITY_YEARS,
     calculate_passport_renewal_date,
-    compute_passport_status,
     passport_days_left,
 )
 from app.services.rule_engine import (
@@ -45,7 +47,7 @@ from app.services.rule_engine import (
     is_passport_preparation_event,
 )
 from app.services.tenure import tenure_years, total_tenure_years
-from app.utils.dates import humanize_user_text_fields, today_moscow
+from app.utils.dates import humanize_user_text_fields, today_moscow, subtract_months
 
 
 def user_to_dict(user: User) -> dict:
@@ -135,7 +137,7 @@ def employment_to_dict(employment: Employment) -> dict:
         "contract_term_years": contract.term_years if contract else None,
         "contract_days_left": (contract.end_date - today).days if contract else None,
         "passport_until": passport.valid_until.isoformat() if passport else None,
-        "passport_status": compute_passport_status(passport.valid_until)
+        "passport_status": effective_passport_status(passport)
         if passport
         else None,
         "passport_days_left": passport_days_left(passport.valid_until) if passport else None,
@@ -220,11 +222,18 @@ def passport_row_to_dict(person: Person, employment: Employment | None = None) -
     today = today_moscow()
     return {
         "person_uuid": str(person.uuid),
+        "id": passport.id if passport else None,
+        "valid_from": passport.valid_from.isoformat() if passport and passport.valid_from else None,
+        "manual_status": passport.manual_status if passport else None,
+        "updated_at": passport.updated_at.isoformat() if passport else None,
+        "validity_years": PASSPORT_VALIDITY_YEARS,
+        "preparation_months": PASSPORT_PREP_MONTHS,
+        "preparation_date": subtract_months(passport.valid_until, PASSPORT_PREP_MONTHS).isoformat() if passport else None,
         "employment_id": employment.id if employment else None,
         "full_name": get_current_name(person),
         "valid_until": passport.valid_until.isoformat() if passport else None,
         "days_left": passport_days_left(passport.valid_until, today) if passport else None,
-        "status": compute_passport_status(passport.valid_until, today) if passport else None,
+        "status": effective_passport_status(passport, today) if passport else None,
     }
 
 

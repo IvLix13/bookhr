@@ -12,6 +12,7 @@ import type { DashboardStats } from '@/types'
 import type { ManualStatisticsBlock, ManualStatisticsData } from '@/types/manualStatistics'
 import { defaultStatsPeriod, formatMonthKey } from '@/utils/dates'
 import { labelEventType } from '@/utils/labels'
+import { getPassportStatusMeta } from '@/utils/statuses'
 
 use([CanvasRenderer, BarChart, LineChart, PieChart, GridComponent, TooltipComponent, LegendComponent])
 
@@ -191,6 +192,8 @@ const passportsChart = computed(() => {
           { name: 'В норме', value: data.ok },
           { name: 'Подготовка', value: data.requires_preparation },
           { name: 'Истёк', value: data.expired },
+          { name: getPassportStatusMeta('extra_1').label, value: data.extra_1 ?? 0 },
+          { name: getPassportStatusMeta('extra_2').label, value: data.extra_2 ?? 0 },
           { name: 'Нет данных', value: data.missing },
         ],
       },
@@ -312,6 +315,8 @@ const tenureChart = computed(() => {
               <li><span>В норме</span><strong>{{ stats.passports.ok }}</strong></li>
               <li><span>Требуют подготовки</span><strong>{{ stats.passports.requires_preparation }}</strong></li>
               <li><span>Истекли</span><strong>{{ stats.passports.expired }}</strong></li>
+              <li><span>{{ getPassportStatusMeta('extra_1').label }}</span><strong>{{ stats.passports.extra_1 ?? 0 }}</strong></li>
+              <li><span>{{ getPassportStatusMeta('extra_2').label }}</span><strong>{{ stats.passports.extra_2 ?? 0 }}</strong></li>
               <li><span>Истекают ≤90 дн.</span><strong>{{ stats.passports.expiring_90d }}</strong></li>
             </ul>
           </article>
