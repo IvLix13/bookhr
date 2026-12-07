@@ -56,7 +56,7 @@ def provider(app, seed_company, signing_key, monkeypatch):
             verifier = body["code_verifier"][0]
             challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
             assert challenge == state["authorization"]["code_challenge"][0]
-            assert body["redirect_uri"] == [BASE_URL + "/api/auth/sso/callback"]
+            assert body["redirect_uri"] == state["authorization"]["redirect_uri"]
             assert "client_secret" not in request.url
             now = int(time.time())
             claims = {
@@ -90,6 +90,7 @@ def start(client, provider, target=None):
     params = provider["authorization"]
     assert params["code_challenge_method"] == ["S256"]
     assert params["response_type"] == ["code"]
+    assert params["redirect_uri"] == [BASE_URL + "/auth/callback"]
     assert params["response_mode"] == ["query"]
     assert params["scope"] == ["openid profile roles"]
     return params["state"][0]
@@ -97,7 +98,7 @@ def start(client, provider, target=None):
 
 def complete(client, provider, target=None):
     state = start(client, provider, target)
-    return client.get("/api/auth/sso/callback?" + urlencode({"code": "auth-code", "state": state}))
+    return client.get("/auth/callback?" + urlencode({"code": "auth-code", "state": state}))
 
 
 def existing_user(app, source="ldap", role="hr", **kwargs):
@@ -115,6 +116,7 @@ def existing_user(app, source="ldap", role="hr", **kwargs):
 def test_sso_disabled(client):
     assert client.get("/api/auth/config").get_json()["data"] == {"sso_enabled": False}
     assert client.get("/api/auth/sso/login").status_code == 404
+    assert client.get("/auth/callback").status_code == 404
     assert client.get("/api/auth/sso/callback").status_code == 404
 
 
@@ -194,19 +196,19 @@ def test_rejects_missing_id_token(client, provider):
 
 
 def test_rejects_missing_state_and_replay(client, provider):
-    assert client.get("/api/auth/sso/callback?code=bad").location.endswith("sso_error=failed")
+    assert client.get("/auth/callback?code=bad").location.endswith("sso_error=failed")
     state = start(client, provider)
-    assert client.get("/api/auth/sso/callback?code=bad&state=wrong").location.endswith("sso_error=failed")
-    assert client.get(f"/api/auth/sso/callback?code=bad&state={state}").location.endswith("sso_error=failed")
+    assert client.get("/auth/callback?code=bad&state=wrong").location.endswith("sso_error=failed")
+    assert client.get(f"/auth/callback?code=bad&state={state}").location.endswith("sso_error=failed")
     state = start(client, provider)
-    url = f"/api/auth/sso/callback?code=good&state={state}"
+    url = f"/auth/callback?code=good&state={state}"
     assert client.get(url).location == BASE_URL + "/employees"
     assert client.get(url).location.endswith("sso_error=failed")
 
 
 def test_cancelled_and_unavailable(client, provider, monkeypatch):
     start(client, provider)
-    response = client.get("/api/auth/sso/callback?error=access_denied&error_description=private-text")
+    response = client.get("/auth/callback?error=access_denied&error_description=private-text")
     assert response.location.endswith("sso_error=failed")
     assert b"private-text" not in response.data
     def offline(*args, **kwargs):
@@ -214,10 +216,10 @@ def test_cancelled_and_unavailable(client, provider, monkeypatch):
     monkeypatch.setattr("requests.sessions.Session.send", offline)
     # Metadata was cached; token exchange is still an outgoing request.
     state = start(client, provider)
-    assert client.get(f"/api/auth/sso/callback?code=x&state={state}").location.endswith("sso_error=failed")
+    assert client.get(f"/auth/callback?code=x&state={state}").location.endswith("sso_error=failed")
 
 
-@pytest.mark.parametrize("target", ["//evil.test", "/\\evil.test", "https://evil.test", "/api/auth/sso/login", "/login", "/\nevil.test"])
+@pytest.mark.parametrize("target", ["//evil.test", "/\\evil.test", "https://evil.test", "/api/auth/sso/login", "/login", "/auth/callback", "/auth/callback?state=bad", "/\nevil.test"])
 def test_rejects_external_or_looping_redirects(client, provider, target):
     assert complete(client, provider, target).location == BASE_URL + "/employees"
 
@@ -277,7 +279,7 @@ def test_expired_state_is_rejected_before_token_exchange(client, provider):
     with client.session_transaction() as session:
         session[f"_state_esasso_{state}"]["exp"] = 1
         session.modified = True
-    assert client.get(f"/api/auth/sso/callback?state={state}&code=x").location.endswith("sso_error=failed")
+    assert client.get(f"/auth/callback?state={state}&code=x").location.endswith("sso_error=failed")
     assert not any(urlsplit(request.url).path == "/token" for request in provider["requests"])
 
 
@@ -308,3 +310,15 @@ def test_logout_csrf_and_token_rotation(client, app, provider):
     assert client.post("/api/logout").status_code == 403
     assert client.post("/api/logout", headers={"X-CSRF-Token": csrf}).status_code == 200
     assert client.get("/api/me").status_code == 401
+
+
+def test_legacy_callback_finishes_an_existing_flow(client, provider):
+    state = start(client, provider)
+    legacy_uri = BASE_URL + "/api/auth/sso/callback"
+    with client.session_transaction() as session:
+        session[f"_state_esasso_{state}"]["data"]["redirect_uri"] = legacy_uri
+        session.modified = True
+    provider["authorization"]["redirect_uri"] = [legacy_uri]
+    response = client.get("/api/auth/sso/callback", query_string={"code": "auth-code", "state": state})
+    assert response.location == BASE_URL + "/employees"
+    assert client.get("/api/me").get_json()["data"]["username"] == "ivanov"

@@ -63,7 +63,7 @@ def safe_next_path(value):
     if "\\" in value or any(ord(char) < 32 or ord(char) == 127 for char in value):
         return None
     path = urlsplit(value).path
-    if path.startswith(("/api/", "/login")):
+    if path.startswith(("/api/", "/login", "/auth/callback")):
         return None
     return value
 

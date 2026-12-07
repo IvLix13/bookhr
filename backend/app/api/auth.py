@@ -93,7 +93,7 @@ def _authenticate_ldap(username: str, password: str) -> User | None:
     return user
 
 
-def register_routes(bp):
+def register_routes(bp, sso_bp):
     @bp.get("/auth/config")
     def auth_config():
         response = make_response(api_response({"sso_enabled": current_app.config["SSO_ENABLED"]}))
@@ -109,7 +109,7 @@ def register_routes(bp):
         session["sso_next"] = safe_next_path(request.args.get("next"))
         try:
             response = sso_client().authorize_redirect(
-                f'{current_app.config["APP_BASE_URL"]}/api/auth/sso/callback',
+                f'{current_app.config["APP_BASE_URL"]}/auth/callback',
                 response_mode="query",
             )
         except (OAuthError, RequestException, ValueError, RuntimeError) as exc:
@@ -118,6 +118,7 @@ def register_routes(bp):
         response.headers["Cache-Control"] = "no-store"
         return response
 
+    @sso_bp.get("/callback")
     @bp.get("/auth/sso/callback")
     @limiter.limit(lambda: current_app.config["LOGIN_RATE_LIMIT"])
     def sso_callback():

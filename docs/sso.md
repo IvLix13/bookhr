@@ -39,8 +39,14 @@ Discovery читается по `ISSUER/.well-known/openid-configuration`. Не 
 В карточке OIDC-клиента EsaSso зарегистрируйте redirect URI:
 
 ```text
-https://bookhr.example.local/api/auth/sso/callback
+https://bookhr.example.local/auth/callback
 ```
+
+Путь `/auth/callback` соответствует присланному примеру FastAPI. Хост и порт
+берутся из `APP_BASE_URL`: например, для `http://192.0.2.10:5173` зарегистрируйте
+`http://192.0.2.10:5173/auth/callback`. Указанный в примере порт 8000 не требуется,
+если Bookhr открывается на другом порту. Полный URI должен быть разрешён для
+вашего Client ID в SSO; одного совпадения пути недостаточно.
 
 Разрешите Authorization Code, PKCE S256 и `response_mode=query` (callback GET).
 Требуется подписанный ID token. Сервер проверяет подпись по JWKS, issuer, audience,
@@ -48,8 +54,8 @@ https://bookhr.example.local/api/auth/sso/callback
 совпадения `sub`. Access/ID tokens не сохраняются в cookie или localStorage.
 
 Для dev с Vite используйте `APP_BASE_URL=http://localhost:5173`, callback
-`http://localhost:5173/api/auth/sso/callback`, `SESSION_COOKIE_SECURE=false`.
-Встроенный Vite proxy уже направляет `/api` на Flask; callback должен идти через
+`http://localhost:5173/auth/callback`, `SESSION_COOKIE_SECURE=false`.
+Встроенный Vite proxy направляет `/api` и `/auth/callback` на Flask; callback должен идти через
 тот же origin, с которого начат вход. Не смешивайте `localhost` и IP/другое имя.
 
 При `SSO_ENABLED=true` SSO имеет приоритет: LDAP не вызывается, обычный вход по
@@ -127,8 +133,15 @@ SSO обновляет полное ФИО из `name`. Роли назнача�
 Это удалит только добавленные поля SSO и их ограничение; учётки и роли сохранятся.
 В обновлённом PR файл этой миграции удалён. Если её не применяли, откат не требуется.
 
-Nginx из репозитория уже проксирует `/api/`, отдельный location для callback
-не нужен. Для HTTPS настройте TLS на внешнем прокси и secure cookie. Без secure
+При использовании Nginx обновите активную конфигурацию по
+`deploy/nginx/bookuchet.conf`: в ней есть отдельный `location = /auth/callback`,
+направляющий запрос в Flask. Проверьте конфигурацию командой `sudo nginx -t`
+и перечитайте её через `sudo systemctl reload nginx`. Перезапустите backend,
+а в dev — также Vite. Callback обрабатывается Flask и при запуске без прокси.
+Старый путь `/api/auth/sso/callback` поддерживается для незавершённых входов,
+но новые запросы авторизации используют `/auth/callback`.
+
+Для HTTPS настройте TLS на внешнем прокси и secure cookie. Без secure
 cookie сессия не должна использоваться в production.
 
 При ошибке Bookhr возвращает на `/login?sso_error=...` с понятным сообщением.

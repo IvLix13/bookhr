@@ -136,7 +136,7 @@ NEXTCLOUD_VERIFY_SSL=false
 ## Корпоративный SSO (EsaSso)
 
 Для перехода с LDAP на единый вход см. [настройку SSO](sso.md).
-Нужны реквизиты OIDC-клиента, callback `/api/auth/sso/callback`, обновление
+Нужны реквизиты OIDC-клиента, callback `/auth/callback`, обновление
 зависимостей и пересборка frontend. Миграция БД для SSO не нужна.
 Существующие LDAP-учётки находятся по `preferred_username` с сохранением ролей.
 
