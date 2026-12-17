@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useDataTable, type ColumnDef, type SortDirection } from '@/composables/useDataTable'
 import type { TableQueryState } from '@/types'
+import Refresh from './icons/Refresh.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -145,7 +146,6 @@ function ariaSortValue(column: ColumnDef<T>): 'ascending' | 'descending' | 'none
   if (!columnMatchesSort(column)) return 'none'
   return displaySortDir.value === 'asc' ? 'ascending' : 'descending'
 }
-
 function emitQuery(patch: Partial<TableQueryState>) {
   emit('update:query', patch)
 }
@@ -163,7 +163,6 @@ function onSearchInput(value: string) {
   }
   clientTable.search.value = value
 }
-
 function onToggleSort(column: ColumnDef<T>) {
   if (isServer.value) {
     const sortField = resolveColumnSortField(column)
@@ -223,7 +222,6 @@ function onResetFilters() {
   }
   clientTable.resetFilters()
 }
-
 function onPageChange(nextPage: number) {
   const page = Math.min(Math.max(1, nextPage), displayPages.value)
   if (isServer.value) {
@@ -291,9 +289,10 @@ watch(
         v-if="hasActiveFilters"
         type="button"
         class="btn ghost data-table-reset"
+        style="gap: 5px; display: flex; align-content: center; align-items: center;"
         @click="onResetFilters"
       >
-        Сбросить фильтры
+        <Refresh style="height: 15px;"></Refresh> Сбросить
       </button>
     </div>
 
@@ -312,7 +311,7 @@ watch(
               v-for="column in columns"
               :key="column.key"
               :class="{ sortable: column.sortable !== false }"
-              :aria-sort="column.sortable !== false ? ariaSortValue(column) : undefined"
+              :aria-sort="column.sortable !== false ? ariaSortValue(column.key) : undefined"
             >
               <button
                 v-if="column.sortable !== false"
@@ -321,10 +320,10 @@ watch(
                 @click="onToggleSort(column)"
               >
                 <span>{{ column.label }}</span>
-                <span class="sort-indicator">{{ sortIndicator(column) }}</span>
+                <span class="sort-indicator">{{ sortIndicator(column.key) }}</span>
               </button>
               <span v-else>{{ column.label }}</span>
-              <input
+              <!--<input
                 v-if="column.filterable !== false"
                 :value="
                   isServer
@@ -336,7 +335,7 @@ watch(
                 :placeholder="`Фильтр: ${column.label}`"
                 :aria-label="`Фильтр по столбцу ${column.label}`"
                 @input="onColumnFilter(column.key, ($event.target as HTMLInputElement).value)"
-              />
+              />-->
             </th>
           </tr>
         </thead>
@@ -355,7 +354,7 @@ watch(
             v-bind="rowAttrs?.(row)"
             @click="onRowClick(row)"
           >
-            <td
+          <td
               v-for="column in columns"
               :key="column.key"
               :class="column.cellClass?.(row)"
@@ -441,7 +440,7 @@ watch(
 
 .table-wrap {
   overflow: auto;
-  max-height: min(70vh, 720px);
+  max-height: min(70vh, 649px);
 }
 
 .data-table-head {

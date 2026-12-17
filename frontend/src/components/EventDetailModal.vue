@@ -229,7 +229,7 @@ async function runAction(action: 'complete' | 'cancel' | 'reopen') {
     switch (action) {
       case 'complete': {
         if (requiresGradeChoice.value && !targetGradeId.value) {
-          throw new Error('Выберите следующий грейд')
+          throw new Error('Выберите следующее грейд')
         }
         if (requiresPassportDate.value && !newPassportValidUntil.value) {
           throw new Error('Укажите новый срок действия паспорта')
@@ -504,7 +504,7 @@ async function saveAttestationDate() {
                   </select>
                 </div>
                 <div v-if="gradeCompletion?.candidates.length" class="extension-row">
-                  <label for="target-grade-select">Следующий грейд:</label>
+                  <label for="target-grade-select">Следующее грейд:</label>
                   <select
                     id="target-grade-select"
                     v-model="targetGradeId"

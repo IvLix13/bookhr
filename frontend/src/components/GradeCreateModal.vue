@@ -68,7 +68,7 @@ onUnmounted(() => {
           tabindex="-1"
         >
           <header class="modal-header">
-            <h2>Новый грейд</h2>
+            <h2>Новое грейд</h2>
             <button class="btn ghost" type="button" aria-label="Закрыть" @click="closeModal">
               ×
             </button>

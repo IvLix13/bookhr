@@ -18,7 +18,7 @@ watch(() => props.plan.id, () => { query.value = '' })
 </script>
 <template>
   <section class="plan-details" :aria-label="`Этапы: ${plan.full_name}`">
-    <div class="details-header"><div><h4>Этапы и данные плана</h4><span aria-live="polite">Найдено: {{ visible.length }} из {{ columns.length }}</span></div><input v-model="query" type="search" aria-label="Поиск по таблице плана" placeholder="Поиск по таблице…" /></div>
+    <div class="details-header"><div></div><input v-model="query" type="search" aria-label="Поиск по таблице плана" placeholder="Поиск по таблице…" /></div>
     <p v-if="!columns.length">Этапы пока не настроены.</p>
     <div v-else ref="scroll" class="details-scroll" role="region" aria-label="Таблица этапов" tabindex="0">
       <table><thead><tr><th scope="col">Этап / поле</th><th scope="col">Ответственный отдел</th><th scope="col">Плановый срок</th><th scope="col">Выполнено</th><th scope="col">Состояние / значение</th></tr></thead>
@@ -32,7 +32,7 @@ watch(() => props.plan.id, () => { query.value = '' })
 </template>
 <style scoped>
 .plan-details { display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; padding: 1rem; background: var(--bg); border-radius: var(--radius-lg); }
-.details-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; flex-shrink: 0; } h4 { margin: 0; } .details-header span { color: var(--muted); font-size: .8rem; }
+.details-header { display: flex; align-items: center; margin-bottom: 1rem; flex-shrink: 0; } .details-header span { color: var(--muted); font-size: .8rem; }
 input { border: 1px solid var(--border); border-radius: var(--radius-md); padding: .65rem .8rem; background: var(--surface); color: var(--text); min-width: 0; }
 .details-scroll { overflow: auto; min-height: 0; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
 table { width: 100%; min-width: 780px; border-collapse: separate; border-spacing: 0; font-size: .9rem; }

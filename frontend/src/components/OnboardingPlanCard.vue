@@ -18,10 +18,10 @@ const segments = computed(() => [
   <article class="plan-card" :aria-labelledby="`plan-name-${plan.id}`">
     <div class="card-summary">
       <div class="identity">
-        <p class="grade">{{ plan.grade || 'Грейд не назначен' }}</p>
+        <p class="grade">{{ plan.grade || 'Нет грейда' }}</p>
         <h3 :id="`plan-name-${plan.id}`">{{ plan.full_name || 'Сотрудник' }}</h3>
-        <p class="department">{{ summary.department || 'Отдел не указан' }}</p>
-        <span v-if="plan.employment_status === 'dismissed'" class="badge danger">Уволен</span>
+        <p class="department">{{ summary.department || '' }}</p>
+        <span v-if="plan.employment_status === 'dismissed'" class="badge danger">Исключен</span>
       </div>
       <div class="overview">
         <div class="progress-caption"><span>Процент выполнения</span><strong>{{ summary.percent }}%</strong></div>
@@ -30,7 +30,7 @@ const segments = computed(() => [
         </div>
         <div class="overview-grid">
           <div class="facts">
-            <p><span>Прибыл:</span> {{ formatShortDate(summary.arrival) }}</p>
+           
             <p><span>Сделано мероприятий:</span> {{ summary.counts.completed }}/{{ summary.total }}</p>
             <p v-if="!summary.total" class="muted">Нет обязательных этапов</p>
             <p v-else-if="summary.next" class="next-stage"><span>Ближайший этап:</span><strong>{{ summary.next.title }}</strong><small v-if="plan.cells[summary.next.id]?.planned_date">Срок: {{ formatShortDate(plan.cells[summary.next.id]?.planned_date) }}</small></p>
@@ -38,12 +38,12 @@ const segments = computed(() => [
           </div>
           <div class="status-counts" aria-label="Состояния этапов">
             <span class="count-done">Выполнено: <strong>{{ summary.counts.completed }}</strong></span>
-            <span class="count-working">В работе: <strong>{{ summary.counts.in_progress }}</strong></span>
+            
             <span class="count-overdue">Просрочено: <strong>{{ summary.counts.overdue }}</strong></span>
           </div>
         </div>
         <div class="summary-footer">
-          <p class="curator"><span>Куратор:</span> {{ plan.curator_name || 'Не назначен' }}</p>
+          <p class="curator"><span>Наставник:</span> {{ plan.curator_name || 'Не назначен' }}</p>
           <button type="button" class="btn secondary expand-button" aria-haspopup="dialog" @click="emit('open')">Открыть план</button>
         </div>
       </div>
