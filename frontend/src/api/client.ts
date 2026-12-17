@@ -11,6 +11,7 @@ import type {
   RewardStatistics,
   SearchResponse,
   NextcloudUser,
+  PassportRow,
 } from '@/types'
 
 export interface TableQueryParams {
@@ -276,7 +277,12 @@ export const api = {
     basis?: string
   }) => request('/api/grades/assign', { method: 'POST', body: JSON.stringify(body) }),
   passports: (params: TableQueryParams = {}) =>
-    request<Paginated<unknown>>(`/api/passports${buildQuery(params)}`),
+    request<Paginated<PassportRow>>(`/api/passports${buildQuery(params)}`),
+  updatePassport: (id: number, body: {
+    manual_status: import('@/utils/statuses').ManualPassportStatus | null
+    valid_from?: string
+    expected_updated_at: string
+  }) => request<PassportRow>(`/api/passports/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
   tenure: (params: TableQueryParams = {}) =>
     request<Paginated<unknown>>(`/api/tenure${buildQuery(params)}`),
   updateTenureAward: (

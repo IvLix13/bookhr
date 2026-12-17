@@ -15,6 +15,7 @@ from app.models import (
     Event,
     EventSource,
     EventStatus,
+    EventStatusHistory,
     EventType,
     Passport,
     TenureAward,
@@ -45,6 +46,7 @@ GRADE_PROMOTION_RULE_PREFIX = "grade-promotion"
 # Legacy prefix kept for backward compatibility with existing events.
 LEGACY_GRADE_RULE_PREFIX = "grade-review"
 PASSPORT_RULE_PREFIX = "passport-preparation"
+PASSPORT_MANUAL_COMMENT = "Паспорт переведён в ручной режим"
 TENURE_AWARD_RULE_PREFIX = "tenure-award"
 
 
@@ -358,7 +360,7 @@ def _expected_rule_keys(employment: Employment) -> set[str]:
             keys.add(grade_promotion_rule_key(current.id, eligible_date))
 
     passport = _active_passport(employment)
-    if passport:
+    if passport and not passport.manual_status:
         keys.add(passport_rule_key(passport))
 
     for award in _scheduled_tenure_awards(employment.person_id, employment.company_id):
@@ -578,12 +580,51 @@ def process_passport_rules(employment: Employment) -> int:
     if not passport:
         return 0
 
+    from app.services.notifications import refresh_event_notifications
+
+    related = Event.query.filter_by(
+        company_id=employment.company_id, employment_id=employment.id,
+        source=EventSource.RULE.value, reference_type="passport", reference_id=passport.id,
+    )
+    if passport.manual_status:
+        for event in related.filter(Event.status.in_(list(OPEN_EVENT_STATUSES))).all():
+            transition_event_status(event, EventStatus.CANCELLED, PASSPORT_MANUAL_COMMENT)
+            refresh_event_notifications(event)
+        return 0
+
     prep_date = subtract_months(passport.valid_until, PASSPORT_PREP_MONTHS)
     name = get_current_name(employment.person) or "Сотрудник"
-    _upsert_rule_event(
+    key = passport_rule_key(passport)
+    existing = Event.query.filter_by(rule_key=key).first()
+    if not existing:
+        existing = related.filter(Event.status.in_(list(OPEN_EVENT_STATUSES))).order_by(Event.id.desc()).first()
+    # Resume only events suspended by this workflow. A user's explicit
+    # cancellation and completed history must survive recalculation.
+    if not existing:
+        for candidate in related.filter_by(status=EventStatus.CANCELLED.value).order_by(Event.id.desc()).all():
+            history = EventStatusHistory.query.filter_by(event_id=candidate.id).order_by(EventStatusHistory.id.desc()).first()
+            if history and history.comment == PASSPORT_MANUAL_COMMENT:
+                existing = candidate
+                break
+    if existing:
+        history = EventStatusHistory.query.filter_by(event_id=existing.id).order_by(EventStatusHistory.id.desc()).first()
+        if existing.status == EventStatus.CANCELLED.value and history and history.comment == PASSPORT_MANUAL_COMMENT:
+            transition_event_status(existing, EventStatus.PLANNED, "Возврат к автоматическому расчёту паспорта")
+        if existing.status not in OPEN_EVENT_STATUSES:
+            return 0
+        old_date = existing.event_date
+        existing.rule_key = key
+        existing.event_date = prep_date
+        existing.manual_date = False
+        if existing.status == EventStatus.OVERDUE.value and prep_date >= today_moscow():
+            transition_event_status(existing, EventStatus.PLANNED, "Date moved forward")
+        if old_date != prep_date:
+            refresh_event_notifications(existing)
+
+    event = _upsert_rule_event(
         company_id=employment.company_id,
         employment_id=employment.id,
-        rule_key=passport_rule_key(passport),
+        rule_key=key,
         title=f"Подготовка документов для паспорта: {name}",
         event_type=EventType.PASSPORT,
         event_date=prep_date,
@@ -591,6 +632,10 @@ def process_passport_rules(employment: Employment) -> int:
         reference_type="passport",
         reference_id=passport.id,
     )
+    # Requeue a resumed event even when its date stayed the same.
+    if event:
+        from app.services.notifications import queue_notifications_for_event
+        queue_notifications_for_event(event)
     return 1
 
 

@@ -158,6 +158,11 @@ def _renew_passport_after_preparation(
     active = get_active_passport(person)
     if not active:
         raise ValueError("У сотрудника нет активного паспорта")
+    active = Passport.query.filter_by(id=active.id, is_active=True).populate_existing().with_for_update().first()
+    if not active or active.manual_status:
+        raise ValueError("Паспорт находится в ручном режиме. Верните автоматический расчёт в редактировании паспорта")
+    if event.reference_type == "passport" and event.reference_id and event.reference_id != active.id:
+        raise ValueError("Это мероприятие относится к предыдущему паспорту")
 
     expected_valid_until = calculate_passport_renewal_date(active.valid_until)
     if new_valid_until != expected_valid_until:
@@ -172,6 +177,7 @@ def _renew_passport_after_preparation(
 
     passport = Passport(
         person_id=person.id,
+        valid_from=active.valid_until,
         valid_until=new_valid_until,
         series_number=active.series_number if active else None,
         is_active=True,
@@ -190,6 +196,16 @@ def _renew_passport_after_preparation(
         },
     )
     return passport
+
+
+def lock_passport_event(event: Event) -> None:
+    """Use the editor's lock order before changing the event itself."""
+    if not is_passport_preparation_event(event) or not event.employment:
+        return
+    active = get_active_passport(event.employment.person)
+    if active:
+        Passport.query.filter_by(id=active.id).populate_existing().with_for_update().first()
+        db.session.refresh(event)
 
 
 def _mark_tenure_award_after_completion(event: Event) -> TenureAward | None:

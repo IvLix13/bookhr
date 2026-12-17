@@ -311,7 +311,7 @@ watch(
               v-for="column in columns"
               :key="column.key"
               :class="{ sortable: column.sortable !== false }"
-              :aria-sort="column.sortable !== false ? ariaSortValue(column.key) : undefined"
+              :aria-sort="column.sortable !== false ? ariaSortValue(column) : undefined"
             >
               <button
                 v-if="column.sortable !== false"
@@ -320,7 +320,7 @@ watch(
                 @click="onToggleSort(column)"
               >
                 <span>{{ column.label }}</span>
-                <span class="sort-indicator">{{ sortIndicator(column.key) }}</span>
+                <span class="sort-indicator">{{ sortIndicator(column) }}</span>
               </button>
               <span v-else>{{ column.label }}</span>
               <!--<input

@@ -14,7 +14,7 @@ from app.models import (
 from app.services.employees import get_active_contract, get_active_passport, get_current_grade, get_current_name
 from app.services.events import effectively_overdue_filter
 from app.services.grades import compute_grade_eligibility
-from app.services.passports import compute_passport_status
+from app.services.passports import effective_passport_status
 from app.services.tenure import active_employment, is_tenure_award_pending
 from app.utils.dates import (
     format_iso_date_ru,
@@ -153,7 +153,7 @@ def _collect_passport_items(company_id: int, limit: int, today) -> list[dict]:
             continue
 
         days_left = (passport.valid_until - today).days
-        status = compute_passport_status(passport.valid_until, today)
+        status = effective_passport_status(passport, today)
         if status not in ("requires_preparation", "expired"):
             continue
         severity = "danger" if status == "expired" else "warning"

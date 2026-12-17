@@ -300,7 +300,9 @@ class CreatePassportSchema(BaseSchema):
 
 
 class UpdatePassportSchema(BaseSchema):
-    received_date = DateField(allow_none=True)
+    manual_status = fields.Str(required=True, allow_none=True, validate=validate.OneOf(("extra_1", "extra_2")))
+    valid_from = DateField(allow_none=True)
+    expected_updated_at = fields.Str(required=True)
 
 
 class UpdateTenureAwardSchema(BaseSchema):

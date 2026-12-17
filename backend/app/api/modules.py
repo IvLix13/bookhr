@@ -24,7 +24,7 @@ from app.api.helpers import (
     require_roles,
     sort_sequence_with_nulls_last,
 )
-from app.api.schemas import CreateContractSchema, UpdateContractSchema, UpdateTenureAwardSchema
+from app.api.schemas import CreateContractSchema, UpdateContractSchema, UpdateTenureAwardSchema, UpdatePassportSchema
 from app.api.serializers import (
     contract_to_dict,
     grade_row_to_dict,
@@ -45,6 +45,7 @@ from app.models import (
     RoleName,
 )
 from app.services.employees import get_active_passport
+from app.services.passports import update_passport
 from app.services.events import refresh_overdue_events
 from app.services.grade_catalog import (
     apply_grade_catalog_payload,
@@ -93,13 +94,13 @@ TENURE_SORT_FIELDS = {
 PASSPORT_SORT_FIELDS = {
     "full_name": PersonNameHistory.full_name,
     "valid_until": Passport.valid_until,
+    "valid_from": Passport.valid_from,
     "days_left": Passport.valid_until,
     "status": Passport.valid_until,
 }
 
 PASSPORT_SORT_ALIASES = {
     "days_left": "valid_until",
-    "status": "valid_until",
 }
 
 GRADE_ELIGIBLE_NEAREST_SORT = "eligible_date_nearest"
@@ -408,6 +409,11 @@ def register_routes(bp):
         if sort == "full_name":
             query = join_current_person_name(query)
 
+        if sort == "status":
+            rows = [passport_row_to_dict(e.person, e) for e in query.order_by(Employment.id).all()]
+            sort_sequence_with_nulls_last(rows, lambda row: row["status"], reverse=direction == "desc")
+            return api_response(paginate_sequence(rows, page, per_page))
+
         query = apply_sort(query, PASSPORT_SORT_FIELDS, sort, direction)
         return api_response(
             paginate_query(
@@ -417,6 +423,38 @@ def register_routes(bp):
                 per_page,
             )
         )
+
+    @bp.patch("/passports/<int:passport_id>")
+    @require_roles(RoleName.ADMIN, RoleName.HR)
+    def edit_passport(passport_id):
+        payload = load_schema(UpdatePassportSchema)
+        employment = Employment.query.filter_by(
+            company_id=get_request_company_id(), status=EmploymentStatus.ACTIVE.value,
+        ).join(Passport, Passport.person_id == Employment.person_id).filter(
+            Passport.id == passport_id, Passport.is_active.is_(True),
+        ).first()
+        if not employment:
+            return api_response(message="Паспорт не найден", status=404)
+        passport = Passport.query.filter_by(id=passport_id, is_active=True).with_for_update().first()
+        if (not passport or passport.updated_at.isoformat() != payload["expected_updated_at"]
+                or get_active_passport(employment.person).id != passport_id):
+            return api_response(message="Паспорт уже изменён. Обновите таблицу и откройте его снова.", status=409)
+        try:
+            update_passport(passport, payload)
+        except ValueError as exc:
+            db.session.rollback()
+            return api_response(message=str(exc), status=400)
+        db.session.flush()
+        # A person may have multiple employment periods. Recalculate all active
+        # ones in this company so old events do not remain in the calendar.
+        for item in Employment.query.filter_by(
+            person_id=passport.person_id, company_id=employment.company_id,
+            status=EmploymentStatus.ACTIVE.value,
+        ).all():
+            recalculate_employment_events(item)
+        refresh_overdue_events(employment.company_id)
+        db.session.commit()
+        return api_response(passport_row_to_dict(employment.person, employment))
 
     @bp.post("/passports")
     @require_roles(RoleName.ADMIN, RoleName.HR)

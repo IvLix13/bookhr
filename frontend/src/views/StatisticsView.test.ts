@@ -36,11 +36,25 @@ beforeEach(() => {
       assigned_in_period: 0,
     },
     tenure: { pending: {}, received: {}, received_in_period: 0 },
-    passports: { ok: 0, requires_preparation: 0, expired: 0, missing: 0, expiring_90d: 0 },
+    passports: { ok: 0, requires_preparation: 0, expired: 0, missing: 0, expiring_90d: 0, extra_1: 1, extra_2: 2 },
   })
 })
 
 describe('Automatic statistics charts', () => {
+  it('shows both manual passport statuses in the totals and the chart', async () => {
+    const wrapper = mount(StatisticsView, { global: { stubs: { Echarts: ChartStub } } })
+    await flushPromises()
+
+    const totals = wrapper.findAll('.metric-list li').map(item => item.text())
+    const chart = wrapper.findAll('.chart-card').find(card => card.get('h3').text().includes('Паспорта'))!
+    const option = chart.getComponent(ChartStub).props('option') as { series: { data: unknown[] }[] }
+    for (const [name, value] of [['Доп. статус 1', 1], ['Доп. статус 2', 2]] as const) {
+      expect(totals).toContain(name + value)
+      expect(option.series[0]!.data).toContainEqual({ name, value })
+    }
+    wrapper.unmount()
+  })
+
   it('renders grade categories in the rank order supplied by the API', async () => {
     const wrapper = mount(StatisticsView, { global: { stubs: { Echarts: ChartStub } } })
     await flushPromises()
