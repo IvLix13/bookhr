@@ -10,6 +10,11 @@ import OnboardingPlanModal from '@/components/OnboardingPlanModal.vue'
 import OnboardingColumnsModal from '@/components/OnboardingColumnsModal.vue'
 import type { OnboardingColumn, OnboardingPlan } from '@/types/onboarding'
 
+import Search from '@/components/icons/Search.vue'
+import Edit from '@/components/icons/Edit.vue'
+import Download from '@/components/icons/Download.vue'
+import Refresh from '@/components/icons/Refresh.vue'
+
 const router = useRouter()
 const route = useRoute()
 const auth = useAuthStore()
@@ -65,13 +70,13 @@ onUnmounted(() => clearInterval(dayTimer))
 
 <template>
   <section class="card onboarding-page">
-    <header><h2>План работы ввода в должность</h2><p>Ввод сотрудников в должность</p></header>
+    <header><h2>План работы ввода в должность</h2></header>
     <div class="toolbar">
-      <form @submit.prevent="search"><input v-model="query" aria-label="Поиск планов по ФИО" placeholder="ФИО (от 2 символов)" /><button class="btn" :disabled="loading">Найти</button></form>
-      <button class="btn secondary" :disabled="departmentMissing" @click="router.push({ name: 'onboarding-create' })">Создать план</button>
-      <button v-if="auth.canEdit()" class="btn secondary" @click="showColumns = !showColumns">Настроить этапы</button>
-      <button v-if="auth.canEdit()" class="btn secondary" :disabled="exporting" @click="downloadExcel">{{ exporting ? 'Скачивание…' : 'Скачать Excel' }}</button>
-      <button class="btn secondary" :disabled="loading" @click="load">Обновить</button>
+      <form @submit.prevent="search"><input v-model="query" aria-label="Поиск планов" placeholder="ФИО (от 2 символов)" /><button class="btn" :disabled="loading" style="display: flex; align-items: center; gap: 5px;"><Search></Search> Найти</button></form>
+      <button class="btn secondary" :disabled="departmentMissing" @click="router.push({ name: 'onboarding-create' })">+ Создать план</button>
+      <button v-if="auth.canEdit()" class="btn secondary" @click="showColumns = !showColumns" style="display: flex; align-items: center; gap: 5px;"><Edit></Edit> Настроить этапы</button>
+      <button v-if="auth.canEdit()" class="btn secondary" :disabled="exporting" @click="downloadExcel" style="display: flex; align-items: center; gap: 5px;"><Download></Download> {{ exporting ? 'Скачивание…' : 'Скачать Excel' }}</button>
+      <button class="btn secondary" :disabled="loading" @click="load" style="display: flex; align-items: center; gap: 5px;"><Refresh></Refresh> Обновить</button>
     </div>
     <p v-if="exportError" role="alert" class="error">{{ exportError }}</p>
     <OnboardingColumnsModal v-if="showColumns && auth.canEdit()" :columns="columns" :refreshing="loading" :refresh-error="error" @changed="load" @close="showColumns = false" />
@@ -79,7 +84,7 @@ onUnmounted(() => clearInterval(dayTimer))
     <p v-if="loading" role="status">Загрузка…</p>
     <template v-if="!error || plans.length">
       <p v-if="!plans.length && !loading">{{ departmentMissing ? 'Не удалось определить ваш отдел. Обратитесь к администратору.' : 'Планы не найдены.' }}</p>
-      <div v-if="plans.length" class="plan-list" aria-label="Планы обучения сотрудников" :aria-busy="loading">
+      <div v-if="plans.length" class="plan-list" aria-label="Планы работы ввода в должность" :aria-busy="loading">
         <OnboardingPlanCard v-for="plan in plans" :key="plan.id" :plan="plan" :columns="visibleColumns" :today="today" @open="selectedPlanId = plan.id" />
       </div>
       <footer class="toolbar"><span>Всего: {{ total }}</span><button class="btn secondary" :disabled="page <= 1" @click="changePage(-1)">Назад</button><span>{{ page }} / {{ pages || 1 }}</span><button class="btn secondary" :disabled="page >= pages" @click="changePage(1)">Далее</button></footer>

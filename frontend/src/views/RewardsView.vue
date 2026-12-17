@@ -14,6 +14,9 @@ import { MODULE_LABELS } from '@/utils/labels'
 import { getRewardStatusMeta } from '@/utils/statuses'
 import type { RewardStatus } from '@/utils/statuses'
 import { useAuthStore } from '@/stores/auth'
+import Stat from '@/components/icons/Stat.vue'
+import Delete from '@/components/icons/Delete.vue'
+import Edit from '@/components/icons/Edit.vue'
 
 const auth = useAuthStore()
 const editing = ref<RewardRow | null>(null)
@@ -229,14 +232,14 @@ async function downloadPersonalizedExport() {
     <header class="page-header">
       <h2>{{ MODULE_LABELS.rewards }}</h2>
       <div class="header-actions">
-        <button class="btn secondary" type="button" @click="openStatistics">Статистика</button>
+        <button class="btn secondary" style="display: flex; align-items: center; gap: 5px;" type="button" @click="openStatistics"><Stat></Stat> Статистика</button>
         <button
           v-if="auth.canEdit()"
           class="btn"
           type="button"
           @click="openCreate"
         >
-          Добавить новое поощрение
+          + Добавить новое поощрение
         </button>
       </div>
     </header>
@@ -268,17 +271,19 @@ async function downloadPersonalizedExport() {
         @update:query="onQueryUpdate"
       >
         <template #cell-status="{ row }">
-          <StatusBadge
+          <StatusBadge style="text-align: center;"
             :label="getRewardStatusMeta(row.status).label"
             :variant="getRewardStatusMeta(row.status).variant"
           />
         </template>
         <template #cell-actions="{ row }">
           <div v-if="auth.canEdit()" class="row-actions">
-            <button class="btn secondary" type="button" @click="startEdit(row)">
+            <button class="btn secondary" style="display: flex; gap: 5px; align-items: center;" type="button" @click="startEdit(row)">
+              <Edit style="width: 20px;"></Edit>
               Изменить
             </button>
-            <button class="btn ghost delete-action" type="button" @click="openDeleteDialog(row)">
+            <button class="btn ghost delete-action" style="display: flex; gap: 5px; align-items: center;" type="button" @click="openDeleteDialog(row)">
+              <Delete style="width: 20px;"></Delete>
               Удалить
             </button>
           </div>
@@ -318,7 +323,7 @@ async function downloadPersonalizedExport() {
             <h3 id="reward-stats-title">Статистика поощрений</h3>
             <button class="btn ghost" type="button" aria-label="Закрыть статистику" :disabled="exporting || personalizedExportOpen" @click="closeStatistics">×</button>
           </header>
-          <p class="stats-note">Количество поощрений по состояниям по всей компании.</p>
+          <p class="stats-note">Количество поощрений по состояниям </p>
           <p v-if="statisticsLoading" role="status">Загрузка…</p>
           <p v-else-if="statisticsError" role="alert" class="error">{{ statisticsError }} <button class="btn secondary" type="button" @click="openStatistics">Повторить</button></p>
           <template v-else-if="statistics">

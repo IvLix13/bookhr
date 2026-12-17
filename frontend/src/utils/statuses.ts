@@ -15,9 +15,9 @@ export interface StatusMeta {
 }
 
 const PASSPORT_STATUS_MAP: Record<PassportStatus, StatusMeta> = {
-  ok: { label: 'Сделан', variant: 'success' },
+  ok: { label: 'Действующий', variant: 'success' },
   requires_preparation: { label: 'Подготовить документы', variant: 'warning' },
-  expired: { label: 'Просрочен', variant: 'danger' },
+  expired: { label: 'Истек срок действия', variant: 'danger' },
 }
 
 const EVENT_STATUS_MAP: Record<EventStatus, StatusMeta> = {
@@ -29,11 +29,11 @@ const EVENT_STATUS_MAP: Record<EventStatus, StatusMeta> = {
 
 const REWARD_STATUS_MAP: Record<RewardStatus, StatusMeta> = {
   not_delivered: { label: 'Не вручено', variant: '' },
-  in_hr: { label: 'В кадрах', variant: 'warning' },
+  in_hr: { label: 'Н(ОК)', variant: 'warning' },
   delivered: { label: 'Вручено', variant: 'success' },
-  extra_1: { label: 'Доп. статус 1', variant: '' },
-  extra_2: { label: 'Доп. статус 2', variant: '' },
-  extra_3: { label: 'Доп. статус 3', variant: '' },
+  extra_1: { label: 'в УУВ', variant: '' },
+  extra_2: { label: 'в 3 управлении', variant: '' },
+  extra_3: { label: 'В проекте приказа', variant: '' },
 }
 
 const PASSPORT_STATUS_UNKNOWN: StatusMeta = {

@@ -11,6 +11,7 @@ import type { GradeRow, Paginated, TableQueryState } from '@/types'
 import { formatShortDate } from '@/utils/dates'
 import { MODULE_LABELS } from '@/utils/labels'
 import { useAuthStore } from '@/stores/auth'
+import Info from '@/components/icons/Info.vue'
 
 const auth = useAuthStore()
 const editing = ref<GradeRow | null>(null)
@@ -32,13 +33,13 @@ const columns: ColumnDef<GradeRow>[] = [
   },
   {
     key: 'grade_date',
-    label: 'Дата выдачи',
+    label: 'Дата назначения',
     getValue: (row) => row.grade_date,
     format: (value) => formatShortDate(value as string | null),
   },
   {
     key: 'next_grade_candidates',
-    label: 'Следующий грейд',
+    label: 'Следующее грейд',
     sortable: false,
     getValue: (row) => {
       const candidates = row.next_grade_candidates ?? []
@@ -62,7 +63,7 @@ const columns: ColumnDef<GradeRow>[] = [
 
 const pageHint = computed(
   () =>
-    'Таблица активных сотрудников с назначенными грейдами. Записи справочника появляются здесь после назначения сотруднику.',
+    '',
 )
 
 function onQueryUpdate(patch: Partial<TableQueryState>) {
@@ -98,13 +99,14 @@ async function handleSaved() {
 </script>
 
 <template>
-  <section class="card page">
+  <section class="card page" style="padding-bottom: 0.9rem;">
     <header class="page-header">
       <div>
         <h2>Грейды</h2>
         <p class="hint">{{ pageHint }}</p>
       </div>
-      <RouterLink class="btn secondary" to="/grade-catalog">
+      <RouterLink class="btn ghost" style="gap: 5px; display: flex; align-content: center; align-items: center;" to="/grade-catalog">
+        <Info style="height: 20px;"></Info>
         {{ MODULE_LABELS.gradeCatalog }}
       </RouterLink>
     </header>

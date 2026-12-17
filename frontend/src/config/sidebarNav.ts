@@ -11,6 +11,9 @@ import {
   IconPassport,
   IconSettings,
   IconStats,
+  IconOnboarding,
+  IconErrorsld,
+  IconAttest
 } from '@/components/icons'
 import IconCake from '@/components/icons/IconCake.vue'
 import type { useAuthStore } from '@/stores/auth'
@@ -28,6 +31,10 @@ import rewardsBg from '@/assets/sidebar/rewards.png'
 import settingsBg from '@/assets/sidebar/settings.png'
 import statisticsBg from '@/assets/sidebar/statistics.png'
 import toggleBg from '@/assets/sidebar/toggle.png'
+import onboardingBg from '@/assets/sidebar/onboarding.png'
+import errorsldBg from '@/assets/sidebar/ld.png'
+import attestationBg from '@/assets/sidebar/attestation.png'
+
 
 export type AuthStore = ReturnType<typeof useAuthStore>
 
@@ -65,25 +72,20 @@ export const sidebarNavItems: SidebarNavItemConfig[] = [
     labelKey: 'employees',
     icon: IconEmployees,
     background: employeesBg,
+    isVisible: (auth) => auth.canEdit(),
   },
   {
     name: 'onboarding',
     labelKey: 'onboarding',
-    icon: IconEmployees,
-    background: employeesBg,
-  },
-  {
-    name: 'personal-document-errors',
-    labelKey: 'personalDocumentErrors',
-    icon: IconPassport,
-    background: passportsBg,
-    isVisible: (auth) => auth.canEdit(),
+    icon: IconOnboarding,
+    background: onboardingBg,
   },
   {
     name: 'contracts',
     labelKey: 'contracts',
     icon: IconContract,
     background: contractsBg,
+    isVisible: (auth) => auth.canEdit(),
   },
   {
     name: 'grades',
@@ -96,8 +98,9 @@ export const sidebarNavItems: SidebarNavItemConfig[] = [
   {
     name: 'attestations',
     labelKey: 'attestation',
-    icon: IconCalendar,
-    background: calendarBg,
+    icon: IconAttest,
+    background: attestationBg,
+    isVisible: (auth) => auth.canEdit(),
   },
   {
     name: 'rewards',
@@ -118,13 +121,14 @@ export const sidebarNavItems: SidebarNavItemConfig[] = [
     labelKey: 'passports',
     icon: IconPassport,
     background: passportsBg,
+    isVisible: (auth) => auth.canEdit(),
   },
   {
     name: 'import-employees',
     labelKey: 'import',
     icon: IconImport,
     background: importBg,
-    isVisible: (auth) => auth.canEdit(),
+    isVisible: (auth) => auth.isAdmin(),
     isActive: (route) =>
       route.name === 'import-employees' || route.name === 'import-rewards',
   },
@@ -133,15 +137,22 @@ export const sidebarNavItems: SidebarNavItemConfig[] = [
     labelKey: 'statistics',
     icon: IconStats,
     background: statisticsBg,
-    isVisible: (auth) => auth.canEdit(),
+    isVisible: (auth) => auth.isAdmin(),
   },
   {
     name: (auth) => (auth.isAdmin() ? 'settings-users' : 'settings-notifications'),
     labelKey: 'settings',
     icon: IconSettings,
     background: settingsBg,
-    isVisible: (auth) => auth.canManageNotifications(),
+    isVisible: (auth) => auth.isAdmin(),
     isActive: (route) => typeof route.name === 'string' && route.name.startsWith('settings'),
+  },
+  {
+    name: 'personal-document-errors',
+    labelKey: 'personalDocumentErrors',
+    icon: IconErrorsld,
+    background: errorsldBg,
+    isVisible: (auth) => auth.canEdit(),
   },
 ]
 

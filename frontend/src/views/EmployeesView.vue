@@ -12,6 +12,7 @@ import type { Employee, Paginated, TableQueryState } from '@/types'
 import { useAuthStore } from '@/stores/auth'
 import { formatShortDate } from '@/utils/dates'
 import { getPassportStatusMeta, getRewardStatusMeta } from '@/utils/statuses'
+import Delete from '@/components/icons/Delete.vue'
 
 const route = useRoute()
 const auth = useAuthStore()
@@ -49,13 +50,8 @@ const columns: ColumnDef<Employee>[] = [
   { key: 'full_name', label: 'ФИО' },
   { key: 'title', label: 'Должность' },
   {
-    key: 'formal_department_short_name',
-    label: 'Отдел',
-    getValue: (row) => row.formal_department_short_name || row.formal_department_name || '—',
-  },
-  {
     key: 'education_status',
-    label: 'ВУЗ',
+    label: 'ВВУЗ',
     getValue: (row) => {
       if (row.education_status === 'yes') return 'Да'
       if (row.education_status === 'no') return 'Нет'
@@ -64,47 +60,48 @@ const columns: ColumnDef<Employee>[] = [
   },
   {
     key: 'contract_end',
-    label: 'Окончание Договора',
+    label: 'Окончание договора',
     getValue: (row) => row.contract_end,
     format: (value) => formatShortDate(value as string | null),
   },
   {
     key: 'grade_date',
-    label: 'Дата выдачи текущего грейды',
+    label: 'Дата назначения текущего грейда',
     getValue: (row) => row.grade_date,
     format: (value) => formatShortDate(value as string | null),
   },
   {
     key: 'eligible_date',
-    label: 'Дата доступности следующего грейды',
+    label: 'Дата доступности следующего грейда',
     getValue: (row) => row.eligible_date,
     format: (value) => formatShortDate(value as string | null),
   },
   {
     key: 'hire_date',
-    label: 'Начало работы',
+    label: 'Начало службы',
     getValue: (row) => row.hire_date,
     format: (value) => formatShortDate(value as string | null),
   },
   {
     key: 'tenure_years',
-    label: 'Стаж',
+    label: 'Выслуга',
     getValue: (row) => row.tenure_years,
     format: (value) => `${value} лет`,
   },
   {
     key: 'passport',
-    label: 'Паспорт',
+    label: 'Сл. паспорт',
     getValue: (row) => row.passport_until,
     format: (value) => formatShortDate(value as string | null),
   },
+  /*
   {
     key: 'reward_status',
     label: 'Поощрение',
     getValue: (row) => row.reward_status,
     format: (value) => getRewardStatusMeta(value as string | null).label,
     sortable: false,
-  },
+  },*/
 ]
 
 function onQueryUpdate(patch: Partial<TableQueryState>) {
@@ -167,24 +164,23 @@ async function removeEmployee() {
 <template>
   <section class="card page">
     <header class="page-header">
-      <h2>Общая таблица сотрудников</h2>
+      <h2 style="width: 100%;">Общая таблица сотрудников</h2>
+      <div style="width: 100%; display: flex; align-items: center; justify-content: end;">
       <button
         v-if="canEditEmployeeCard"
         class="btn"
         type="button"
         @click="openCreate"
       >
-        Добавить сотрудника
+        + Добавить сотрудника
       </button>
+    </div>
     </header>
 
     <p v-if="actionError" class="error">{{ actionError }}</p>
 
     <PageState
-      :loading="table.loading.value"
-      :refreshing="table.refreshing.value"
       :error="table.error.value"
-      :has-data="table.rows.value.length > 0"
       @retry="table.reload()"
     >
       <DataTable
@@ -213,11 +209,6 @@ async function removeEmployee() {
             1
           }}
         </template>
-        <template #cell-formal_department_short_name="{ row }">
-          <span :title="row.formal_department_name || undefined">
-            {{ row.formal_department_short_name || row.formal_department_name || '—' }}
-          </span>
-        </template>
         <template #cell-passport="{ row }">
           <StatusBadge
             :label="formatShortDate(row.passport_until)"
@@ -243,7 +234,7 @@ async function removeEmployee() {
           class="card modal"
           role="dialog"
           aria-modal="true"
-          :aria-label="editing ? 'Карточка сотрудника' : 'Новый сотрудник'"
+          :aria-label="editing ? 'Карточка сотрудника' : 'Новый сотрудникам'"
         >
           <header class="modal-header">
             <h3>
@@ -259,10 +250,11 @@ async function removeEmployee() {
               <button
                 v-if="canEditEmployeeCard && editing"
                 class="btn ghost danger"
+                style="gap: 5px; display: flex; align-content: center; align-items: center;"
                 type="button"
                 @click="removeEmployee"
               >
-                Удалить
+                <Delete style="height: 20px;"></Delete> Удалить
               </button>
               <button class="btn ghost" type="button" aria-label="Закрыть" @click="closeModal">
                 ×
@@ -287,8 +279,8 @@ async function removeEmployee() {
 }
 
 .page-header {
-  display: grid;
-  gap: 0.75rem;
+  display: flex;
+  width: 100%;
   margin-bottom: 1rem;
 }
 

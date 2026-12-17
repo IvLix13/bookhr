@@ -8,6 +8,10 @@ import { normalizeError } from '@/api/errors'
 import type { ColumnDef } from '@/composables/useDataTable'
 import type { Grade } from '@/types'
 import { useAuthStore } from '@/stores/auth'
+import Edit from '@/components/icons/Edit.vue'
+import Delete from '@/components/icons/Delete.vue'
+import Eye from '@/components/icons/Eye.vue'
+import Refresh from '@/components/icons/Refresh.vue'
 
 const auth = useAuthStore()
 const grades = ref<Grade[]>([])
@@ -18,7 +22,7 @@ const editing = ref<Grade | null>(null)
 const pendingDelete = ref<Grade | null>(null)
 
 const columns: ColumnDef<Grade>[] = [
-  { key: 'name', label: 'Название' },
+  { key: 'name', label: 'Нагрейд' },
   { key: 'rank', label: 'Ранг' },
   {
     key: 'min_years',
@@ -28,7 +32,7 @@ const columns: ColumnDef<Grade>[] = [
   },
   {
     key: 'extra_year_without_university',
-    label: 'Без ВУЗа',
+    label: 'Без ВВУЗа',
     getValue: (row) => (row.extra_year_without_university ? '+1 год' : 'Без надбавки'),
   },
   {
@@ -57,7 +61,7 @@ const deleteMessage = computed(() => {
     return 'Грейд будет удалён из справочника.'
   }
   const noun = employeeNoun(count)
-  return `Этот грейд используется у ${count} ${noun}. Если удалить его, в поле грейда у сотрудников будет «—».`
+  return `Это грейд используется у ${count} ${noun}. Если удалить его, в поле грейда у сотрудников будет «—».`
 })
 
 function employeeNoun(count: number): string {
@@ -142,7 +146,7 @@ async function toggleActive(grade: Grade) {
   <section class="card page">
     <header class="page-header">
       <h2>Справочник грейдов</h2>
-      <RouterLink :to="{ name: 'grades' }" class="btn secondary">К грейдам</RouterLink>
+      <RouterLink :to="{ name: 'grades' }" class="btn ghost" style="gap: 5px; display: flex; align-content: center; align-items: center;"><Refresh style="height: 17px;"></Refresh>К грейдам</RouterLink>
     </header>
 
     <GradeCatalogForm
@@ -168,11 +172,13 @@ async function toggleActive(grade: Grade) {
       </template>
       <template #cell-actions="{ row }">
         <div v-if="auth.canEdit()" class="row-actions">
-          <button class="btn secondary" type="button" @click="startEdit(row)">Изменить</button>
-          <button class="btn ghost" type="button" :disabled="saving" @click="toggleActive(row)">
+          <button class="btn secondary" style="gap: 5px; display: flex; align-content: center; align-items: center;" type="button" @click="startEdit(row)"><Edit style="height: 20px;"></Edit>Изменить</button>
+          <button class="btn ghost" style="gap: 5px; display: flex; align-content: center; align-items: center;" type="button" :disabled="saving" @click="toggleActive(row)">
+            <Eye style="height: 20px;"></Eye>
             {{ row.is_active === false ? 'Активировать' : 'Деактивировать' }}
           </button>
-          <button class="btn ghost" type="button" :disabled="saving" @click="startDelete(row)">
+          <button class="btn ghost" style="gap: 5px; display: flex; align-content: center; align-items: center;" type="button" :disabled="saving" @click="startDelete(row)">
+           <Delete style="height: 15px;"></Delete>
             Удалить
           </button>
         </div>
@@ -218,5 +224,10 @@ async function toggleActive(grade: Grade) {
 
 .badge.muted {
   opacity: 0.75;
+}
+.btn-grade{
+  background-color: transparent !important;
+  border: 1px solid rgb(179, 179, 179);
+  color: rgb(0, 0, 0)
 }
 </style>

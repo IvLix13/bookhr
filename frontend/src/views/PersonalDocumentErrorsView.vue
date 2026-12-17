@@ -9,16 +9,17 @@ import type {
   PersonalDocumentErrorsCard,
   PersonalDocumentErrorsResult,
 } from '@/types/personalDocumentErrors'
-import { MODULE_LABELS } from '@/utils/labels'
+
+import LogIn from '@/components/icons/Log In.vue'
 
 const errorLabels: Record<PersonalDocumentErrorCode, string> = {
-  grade: 'Ошибка в грейде',
-  post: 'Ошибка в должности',
-  contract: 'Ошибка в договоре',
-  photo: 'Ошибка в фото',
-  biography: 'Ошибка в биографии',
-  attestation: 'Ошибка в аттестации',
-  passport: 'Ошибка в паспорте',
+  rank: 'Грейд',
+  post: 'Должность',
+  contract: 'Договор',
+  photo: 'Фото',
+  biography: 'Автобиография',
+  attestation: 'Аттестация',
+  passport: 'Паспорт',
 }
 
 const columns: ColumnDef<PersonalDocumentErrorsCard>[] = [
@@ -71,7 +72,7 @@ async function downloadExcel() {
   <section class="card errors-page">
     <header class="page-heading">
       <div>
-        <h2>{{ MODULE_LABELS.personalDocumentErrors }}</h2>
+        <h2>Недостатки в личном деле</h2>
         <p v-if="lastSuccess" class="muted">
           Последнее успешное обновление
           <time :datetime="result?.last_success_at ?? undefined">{{ lastSuccess }}</time>
@@ -108,6 +109,7 @@ async function downloadExcel() {
       :rows="result.items"
       row-key="ldnumber"
       empty-text="Ошибок не найдено."
+      style="height: 47.4rem;"
     >
       <template #cell-error_count="{ row, display }">
         <div class="error-cell">
@@ -118,12 +120,13 @@ async function downloadExcel() {
           </ul>
           <a
             class="btn secondary error-link"
+            style="display: flex; gap: 5px;"
             :href="row.personal_file_url"
-            :aria-label="`Ошибок: ${display}. Открыть ЛД ${row.full_name || row.ldnumber} в новой вкладке`"
+            :aria-label="`Недостатков: ${display}. Открыть ЛД ${row.full_name || row.ldnumber} в новой вкладке`"
             target="_blank"
             rel="noopener noreferrer"
           >
-            Ошибок: {{ display }} <span aria-hidden="true">↗</span>
+           Открыть ЛД <span aria-hidden="true"><LogIn></LogIn></span>
           </a>
         </div>
       </template>
@@ -190,5 +193,8 @@ async function downloadExcel() {
   display: inline-block;
   margin-inline-start: auto;
   white-space: nowrap;
+}
+.errors-page :deep(.data-table-head){
+  display: none;
 }
 </style>

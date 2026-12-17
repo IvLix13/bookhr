@@ -1,28 +1,28 @@
 export const MODULE_LABELS = {
-  onboarding: 'План работы ввода в должность',
-  personalDocumentErrors: 'Ошибки в ЛД',
+  onboarding: 'Ввод в строй',
   calendar: 'Календарь',
   statistics: 'Статистика',
   employees: 'Сотрудники',
   import: 'Импорт данных',
-  eventCreate: 'Создать мероприятие',
+  eventCreate: '+ Создать',
   contracts: 'Договоры',
   grades: 'Грейды',
   attestation: 'Аттестация',
   gradeCatalog: 'Справочник грейдов',
   rewards: 'Поощрения',
-  awards: 'Награды за стаж',
+  awards: 'Награды за выслугу',
   passports: 'Паспорта',
   events: 'Все мероприятия',
   settings: 'Настройки',
   settingsUsers: 'Пользователи и роли',
   settingsNotifications: 'Уведомления Nextcloud',
+  personalDocumentErrors: 'Недостатки в ЛД',
 } as const
 
 export const EVENT_TYPE_LABELS: Record<string, string> = {
   contract: 'Договор',
   contract_signing: 'Подписание договора',
-  grade: 'Грейд',
+  grade: 'Грейды',
   award: 'Поощрение',
   report: 'Рапорт',
   passport: 'Паспорт',
@@ -70,7 +70,7 @@ export const IMPORT_SUMMARY_LABELS: Record<string, string> = {
   updated: 'Обновлено',
   skipped: 'Пропущено',
   errors: 'Ошибки',
-  tenure_marked: 'Награды за стаж отмечены',
+  tenure_marked: 'Награды за выслугу отмечены',
 }
 
 export const IMPORT_SKIP_REASON_LABELS: Record<string, string> = {
@@ -123,15 +123,15 @@ export function labelImportSkipReason(value: string): string {
 }
 
 export const API_MESSAGE_LABELS: Record<string, string> = {
-  'full_name and hire_date are required': 'Укажите ФИО и дату начала работы',
+  'full_name and hire_date are required': 'Укажите ФИО и дату начала службы',
   'Import not validated': 'Импорт ещё не прошёл проверку',
   'Import failed': 'Импорт завершился с ошибкой',
   'Invalid import type': 'Некорректный тип импорта',
-  'name is required': 'Укажите название грейда',
+  'name is required': 'Укажите грейд',
   'rank must be at least 1': 'Ранг должен быть не меньше 1',
-  'min_years must be positive': 'Минимальный стаж должен быть больше 0',
-  'min_years must use 0.1 year steps': 'Минимальный стаж задаётся с шагом 0.1 года',
-  'grade name or rank must be unique': 'Название или ранг грейда должны быть уникальными',
+  'min_years must be positive': 'Минимальная выслуга должна быть больше 0',
+  'min_years must use 0.1 year steps': 'Минимальная выслуга задаётся с шагом 0.1 года',
+  'grade name or rank must be unique': 'Грейд должно быть уникальными',
   Forbidden: 'Недостаточно прав для выполнения действия',
   'Укажите причину отмены': 'Укажите причину отмены',
   'comment: Укажите причину отмены': 'Укажите причину отмены',
@@ -139,7 +139,7 @@ export const API_MESSAGE_LABELS: Record<string, string> = {
   'Invalid credentials': 'Неверный логин или пароль',
   'Enter at least 2 characters': 'Введите минимум 2 символа ФИО',
   'Nextcloud not configured: NEXTCLOUD_BASE_URL, NEXTCLOUD_USERNAME and NEXTCLOUD_APP_PASSWORD are required':
-    'Nextcloud не настроен: заполните URL, логин и пароль приложения',
+  'Nextcloud не настроен: заполните URL, логин и пароль приложения',
   'Select a Nextcloud recipient before enabling the rule':
     'Перед включением правила выберите получателя в Nextcloud',
 }

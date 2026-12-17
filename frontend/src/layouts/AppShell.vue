@@ -6,6 +6,8 @@ import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
 import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
+import Logotype from '@/components/icons/Logotype.vue'
+import Exit from '@/components/icons/Exit.vue'
 
 const auth = useAuthStore()
 const ui = useUiStore()
@@ -24,14 +26,19 @@ async function onLogout() {
     <Sidebar :expanded="sidebarExpanded" @toggle="ui.toggleSidebar()" />
     <main id="main-content">
       <header class="topbar">
-        <div>
+        <div style="display: flex; align-items: center;">
+          <Logotype style="color: black; margin-right: 10px; height: 2rem; width: 2rem;"></Logotype>
           <h1>Учет кадровых событий</h1>
         </div>
         <div class="topbar-actions">
           <GlobalSearch />
           <div class="user-block">
             <span>{{ auth.user?.full_name }}</span>
-            <button class="btn ghost" type="button" @click="onLogout">Выйти</button>
+            <button class="btn ghost" style="display: flex; gap: 10px; font-weight: 600;" type="button" @click="onLogout">
+            Выйти
+              <Exit></Exit>
+              
+            </button>
           </div>
         </div>
       </header>

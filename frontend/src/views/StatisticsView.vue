@@ -12,6 +12,7 @@ import type { DashboardStats } from '@/types'
 import type { ManualStatisticsBlock, ManualStatisticsData } from '@/types/manualStatistics'
 import { defaultStatsPeriod, formatMonthKey } from '@/utils/dates'
 import { labelEventType } from '@/utils/labels'
+import Refresh from '@/components/icons/Refresh.vue'
 
 use([CanvasRenderer, BarChart, LineChart, PieChart, GridComponent, TooltipComponent, LegendComponent])
 
@@ -231,7 +232,7 @@ const tenureChart = computed(() => {
           По
           <input v-model="period.to" type="date" required />
         </label>
-        <button class="btn" type="submit" :disabled="loading">Обновить</button>
+        <button class="btn" style="display: flex; align-items: center; justify-content: center; gap: 10px;" type="submit" :disabled="loading"><Refresh style="width: 20px;"></Refresh>Обновить</button>
       </form>
     </header>
 
@@ -283,7 +284,6 @@ const tenureChart = computed(() => {
             <ul class="metric-list">
               <li><span>Активные</span><strong>{{ stats.employees.active }}</strong></li>
               <li><span>Приняты за период</span><strong>{{ stats.employees.hired_in_period }}</strong></li>
-              <li><span>Уволены за период</span><strong>{{ stats.employees.dismissed_in_period }}</strong></li>
             </ul>
           </article>
 
@@ -297,12 +297,11 @@ const tenureChart = computed(() => {
           </article>
 
           <article class="card module-card">
-            <header><h3>грейды</h3></header>
+            <header><h3>Грейды</h3></header>
             <ul class="metric-list">
-              <li><span>Без грейды</span><strong>{{ stats.grades.without_grade }}</strong></li>
               <li><span>Готовы к повышению</span><strong>{{ stats.grades.eligible_now }}</strong></li>
-              <li><span>Повышение ≤30 дн.</span><strong>{{ stats.grades.eligible_30d }}</strong></li>
-              <li><span>Назначено за период</span><strong>{{ stats.grades.assigned_in_period }}</strong></li>
+              <li><span>назначения ≤30 дн.</span><strong>{{ stats.grades.eligible_30d }}</strong></li>
+              <li><span>назначено за период</span><strong>{{ stats.grades.assigned_in_period }}</strong></li>
             </ul>
           </article>
 
@@ -339,7 +338,7 @@ const tenureChart = computed(() => {
             <VChart v-if="passportsChart" class="chart" :option="passportsChart" autoresize />
           </article>
           <article class="card chart-card">
-            <header><h3>Поощрения по стажу</h3></header>
+            <header><h3>Награда за стаж</h3></header>
             <VChart v-if="tenureChart" class="chart" :option="tenureChart" autoresize />
           </article>
         </div>
@@ -456,7 +455,7 @@ const tenureChart = computed(() => {
 
 .stats-tab.active {
   background: var(--primary);
-  color: #fff;
+  color: #2f6fed;
 }
 
 .period-form {

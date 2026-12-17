@@ -128,7 +128,7 @@ async function handleSaved() {
 
 <template>
   <section class="card page">
-    <header><h2>{{ MODULE_LABELS.contracts }}</h2></header>
+    <header><h2 style="padding: 0%; margin-top: 0.5rem; margin-bottom: 1.2rem;">{{ MODULE_LABELS.contracts }}</h2></header>
 
     <PageState
       :loading="table.loading.value"
@@ -238,7 +238,7 @@ async function handleSaved() {
 .page {
   padding: 1rem;
   display: grid;
-  gap: 1rem;
+  gap: 0rem;
 }
 
 .overlay {
