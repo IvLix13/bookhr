@@ -8,6 +8,8 @@ import { useToast } from '@/composables/useToast'
 import { useServerTable } from '@/composables/useServerTable'
 import type { ColumnDef } from '@/composables/useDataTable'
 import type { Paginated, TableQueryState, UserListItem } from '@/types'
+import Edit from '@/components/icons/Edit.vue'
+import Eye from '@/components/icons/Eye.vue'
 
 const toast = useToast()
 const editing = ref<UserListItem | null>(null)
@@ -26,7 +28,7 @@ const columns: ColumnDef<UserListItem>[] = [
   {
     key: 'auth_source',
     label: 'Источник',
-    getValue: (row) => ({ ldap: 'LDAP', sso: 'SSO', local: 'Локальный' }[row.auth_source]),
+    getValue: (row) => (row.auth_source === 'ldap' ? 'LDAP' : 'Локальный'),
   },
   {
     key: 'is_active',
@@ -102,11 +104,11 @@ async function unlockUser(row: UserListItem) {
         <h3>Пользователи и роли</h3>
         <p class="hint">
           Управление локальными учётными записями и назначением ролей admin, hr, viewer.
-          Пользователи LDAP и SSO создаются при первом входе.
+          LDAP-пользователи создаются при первом входе.
         </p>
       </div>
       <button v-if="!creating && !editing" class="btn" type="button" @click="startCreate">
-        Новый пользователь
+        + Новый пользователь
       </button>
     </header>
 
@@ -142,8 +144,9 @@ async function unlockUser(row: UserListItem) {
         </template>
         <template #cell-actions="{ row }">
           <div class="row-actions">
-            <button class="btn secondary" type="button" @click="startEdit(row)">Изменить</button>
-            <button class="btn ghost" type="button" @click="toggleActive(row)">
+            <button class="btn secondary" style="gap: 5px; display: flex; align-content: center; align-items: center;" type="button" @click="startEdit(row)"><Edit style="height: 19px;"></Edit>Изменить</button>
+            <button class="btn ghost" style="gap: 5px; display: flex; align-content: center; align-items: center;" type="button" @click="toggleActive(row)">
+              <Eye style="height: 19px;"></Eye>
               {{ row.is_active ? 'Деактивировать' : 'Активировать' }}
             </button>
             <button

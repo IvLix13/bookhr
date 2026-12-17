@@ -44,7 +44,7 @@ const columns: ColumnDef<AttestationRow>[] = [
 ]
 
 const pageHint = computed(
-  () => 'Дата аттестации проставляется HR вручную. Подготовка документов — за 14 календарных дней до проведения.',
+  () => '',
 )
 const conductionStatus = computed(() => getEventStatusMeta(editing.value?.attestation_status))
 const hasUnsavedDate = computed(() => dateValue.value !== (editing.value?.attestation_date ?? ''))
@@ -109,7 +109,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
   <section class="card page">
     <header class="page-header">
       <div>
-        <h2>Аттестация</h2>
+        <h2 style="margin-bottom: 0.7rem;">Аттестация</h2>
         <p class="hint">{{ pageHint }}</p>
       </div>
     </header>

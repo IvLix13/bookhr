@@ -62,7 +62,7 @@ async function submit() {
     })
     emit('saved')
   } catch (err) {
-    error.value = err instanceof Error ? err.message : 'Не удалось назначить грейд'
+    error.value = err instanceof Error ? err.message : 'Не удалось внести грейд'
   } finally {
     submitting.value = false
   }
@@ -72,12 +72,12 @@ async function submit() {
 <template>
   <form v-if="initial" class="form" :class="{ card: !compact, compact }" @submit.prevent="submit">
     <header v-if="!compact" class="form-header">
-      <h3>{{ initial.grade ? 'Изменить грейд' : 'Назначить грейд' }}</h3>
+      <h3>{{ initial.grade ? 'Изменить грейд' : 'Внести грейд' }}</h3>
       <p>{{ initial.full_name }}</p>
     </header>
 
     <label>
-      Грейд
+      грейд
       <select v-model="form.grade_id" required>
         <option value="" disabled>Выберите грейд</option>
         <option v-for="grade in activeGrades" :key="grade.id" :value="String(grade.id)">

@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import EventDetailModal from '@/components/EventDetailModal.vue'
 import type { EventItem } from '@/types'
-import { formatShortDate, humanizeDatesInText } from '@/utils/dates'
+import { formatShortDate } from '@/utils/dates'
 import { labelEventType } from '@/utils/labels'
 
 withDefaults(
@@ -44,12 +44,12 @@ function onEventChanged() {
       <li v-for="event in events" :key="event.id">
         <button type="button" class="item" @click="openEvent(event.id)">
           <div>
-            <strong>{{ humanizeDatesInText(event.title) }}</strong>
+            <p style="font-weight: 500; color: black;">{{ event.title }}</p>
             <p>{{ event.employee_name ?? 'Без сотрудника' }}</p>
           </div>
           <div class="meta">
             <span class="badge">{{ labelEventType(event.event_type) }}</span>
-            <time>{{ formatShortDate(event.event_date) }}</time>
+            <time style="font-size: 14px;">{{ formatShortDate(event.event_date) }}</time>
           </div>
         </button>
       </li>
@@ -90,9 +90,10 @@ header h3 {
   justify-content: space-between;
   gap: 1rem;
   width: 100%;
-  padding: 0.75rem 0;
+  padding: 0.75rem 0.5rem;
   border: none;
   border-bottom: 1px solid var(--border);
+  border-radius: 10px;
   background: transparent;
   color: inherit;
   font: inherit;

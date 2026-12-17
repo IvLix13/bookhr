@@ -251,11 +251,13 @@ a {
 .btn.ghost:hover:not(:disabled),
 .btn.secondary:hover:not(:disabled) {
   box-shadow: none;
+  border:#2f6fed solid  1px ;
+  color: #2f6fed;
   background: var(--accent-soft);
 }
 
 .btn.secondary {
-  background: var(--accent-soft);
+  background: none;
   color: var(--accent);
 }
 
@@ -290,7 +292,7 @@ a {
   align-items: center;
   padding: 0.2rem 0.55rem;
   border-radius: var(--radius-pill);
-  font-size: 0.65rem;
+  font-size: 0.9rem;
   background: var(--accent-soft);
   color: var(--accent);
   animation: pop-in var(--transition-slow) var(--ease-out) both;

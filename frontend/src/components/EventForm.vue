@@ -2,7 +2,6 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { api } from '@/api/client'
 import type { Employee, EventItem, Paginated } from '@/types'
-import { humanizeDatesInText } from '@/utils/dates'
 
 const props = defineProps<{
   initialDate: string
@@ -43,10 +42,10 @@ watch(
   (event) => {
     if (!event) return
     form.value = {
-      title: humanizeDatesInText(event.title),
+      title: event.title,
       event_type: event.event_type,
       event_date: event.event_date,
-      description: humanizeDatesInText(event.description),
+      description: event.description ?? '',
       employment_id: event.employment_id != null ? String(event.employment_id) : '',
     }
   },
@@ -101,7 +100,7 @@ async function submit() {
       Тип
       <select v-model="form.event_type">
         <option value="contract">Договор</option>
-        <option value="grade">грейдов</option>
+        <option value="grade">Грейды</option>
         <option value="award">Поощрение</option>
         <option value="report">Рапорт</option>
         <option value="passport">Паспорт</option>

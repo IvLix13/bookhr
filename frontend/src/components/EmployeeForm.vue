@@ -80,7 +80,7 @@ function removePeriod(index: number) {
 
 function validatePeriods() {
   if (periodsLoading.value || periodsError.value) {
-    throw new Error('Не удалось загрузить историю работы. Откройте карточку повторно')
+    throw new Error('Не удалось загрузить историю службы. Откройте карточку повторно')
   }
   periods.value.forEach((period, index) => {
     const number = index + 1
@@ -149,7 +149,7 @@ watch(
       })
       .catch(() => {
         if (requestId !== periodsRequestId) return
-        periodsError.value = 'Не удалось загрузить историю периодов работы'
+        periodsError.value = 'Не удалось загрузить историю периодов службы'
       })
       .finally(() => {
         if (requestId === periodsRequestId) periodsLoading.value = false
@@ -232,7 +232,7 @@ async function submit() {
   error.value = ''
   try {
     if (form.value.actual_grade_id && !form.value.grade_date) {
-      throw new Error('Укажите дату текущего грейда')
+      throw new Error('Укажите дату текущего грейд')
     }
     if (!form.value.education_status) {
       throw new Error('Укажите наличие высшего образования')
@@ -289,7 +289,7 @@ async function submit() {
 
 <template>
   <form class="form" @submit.prevent="submit">
-    <h3>{{ initial ? (readonly ? 'Карточка сотрудника' : 'Редактирование сотрудника') : 'Новый сотрудник' }}</h3>
+    <h3>{{ initial ? (readonly ? 'Карточка сотрудника' : 'Редактирование сотрудника') : 'Новый сотрудника' }}</h3>
     <div class="grid">
       <label>
         ФИО
@@ -300,7 +300,7 @@ async function submit() {
         <input v-model="form.title" name="title" maxlength="256" :disabled="readonly" />
       </label>
       <label>
-        Номер карточки
+        Личный номер
         <input v-model="form.cardnumber" name="cardnumber" maxlength="128" :disabled="readonly" />
       </label>
       <label>
@@ -319,12 +319,10 @@ async function submit() {
         Отдел полностью
         <input v-model="form.formal_department_name" name="formal_department_name" :disabled="readonly" />
       </label>
-      <p class="directory-note">При включённой синхронизации внешний сервис обновляет номер карточки, сокращённое ФИО, должность и формальный отдел. Грейды ведутся в BookHR.</p>
-      <section class="periods-section" aria-label="Периоды работы">
+      <section class="periods-section" aria-label="Периоды службы">
         <div class="periods-heading">
           <div>
-            <h4>Периоды работы</h4>
-            <p>Учитываются при расчёте суммарного стажа и наград за выслугу лет.</p>
+            <h4>Периоды службы</h4>
           </div>
           <button
             v-if="!readonly && periods.length < 3"
@@ -334,7 +332,7 @@ async function submit() {
             @click="addPeriod"
           >+ Добавить период</button>
         </div>
-        <p v-if="periodsLoading" class="period-hint">Загрузка истории работы…</p>
+        <p v-if="periodsLoading" class="period-hint">Загрузка истории службы...</p>
         <p v-if="periodsError" class="error" role="alert">{{ periodsError }}</p>
         <div class="periods-list">
           <div v-for="(period, index) in periods" :key="period.id ?? 'new-' + index" class="period-card">
@@ -352,7 +350,7 @@ async function submit() {
             </div>
             <div class="period-fields">
               <label>
-                Начало работы
+                Начало службы
                 <input v-model="period.hire_date" name="period_hire_date" type="date" required :disabled="readonly || periodsLoading || Boolean(periodsError)" />
               </label>
               <label>
@@ -362,7 +360,6 @@ async function submit() {
             </div>
           </div>
         </div>
-        <p class="period-hint">До 3 периодов. Перед следующим приёмом укажите дату увольнения. Для работающего сотрудника последнее увольнение оставьте пустым. Сохранённые периоды нельзя убрать из карточки — только исправить даты.</p>
       </section>
       <label>
         Высшее образование
@@ -374,7 +371,7 @@ async function submit() {
       </label>
       <div class="field-with-action">
         <label>
-          Грейд по должности
+          ШДК
           <select v-model="form.position_grade_id" :disabled="readonly">
             <option value="">Не указан</option>
             <option v-for="grade in activeGrades" :key="grade.id" :value="String(grade.id)">
@@ -388,12 +385,12 @@ async function submit() {
           type="button"
           @click="openGradeModal('position')"
         >
-          + Новый грейд
+          + Новое грейд
         </button>
       </div>
       <div class="field-with-action">
         <label>
-          Фактический грейд
+          Текущее грейд
           <select v-model="form.actual_grade_id" :disabled="readonly">
             <option value="">Не указан</option>
             <option v-for="grade in activeGrades" :key="grade.id" :value="String(grade.id)">
@@ -411,7 +408,7 @@ async function submit() {
         </button>
       </div>
       <label>
-        Дата текущего грейда
+        Дата назначения текущего грейда
         <input
           v-model="form.grade_date"
           type="date"
@@ -443,21 +440,21 @@ async function submit() {
         <input v-model="form.contract_end" name="contract_end" type="date" :disabled="readonly" />
       </label>
       <label>
-        Срок паспорта
+        Срок оконачания паспорта
         <input v-model="form.passport_until" type="date" :disabled="readonly" />
       </label>
       <template v-if="!initial">
-        <div class="section-title">Награды за стаж</div>
+        <div class="section-title">Награды за выслугу</div>
         <label>
-          Дата получения награды за 10 лет
+          Дата получения "стаж III степени"
           <input v-model="form.tenure_10_received_date" type="date" :disabled="readonly" />
         </label>
         <label>
-          Дата получения награды за 15 лет
+          Дата получения "стаж II степени"
           <input v-model="form.tenure_15_received_date" type="date" :disabled="readonly" />
         </label>
         <label>
-          Дата получения награды за 20 лет
+          Дата получения "стаж I степени"
           <input v-model="form.tenure_20_received_date" type="date" :disabled="readonly" />
         </label>
       </template>

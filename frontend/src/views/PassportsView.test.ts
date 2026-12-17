@@ -34,6 +34,19 @@ describe('PassportsView editor permissions', () => {
     wrapper.unmount()
   })
 
+  it('sorts by the issue date and shows the active column after refreshing', async () => {
+    const wrapper = await render('hr')
+    const issueDate = wrapper.findAll('th').find(cell => cell.text().includes('Дата выдачи'))!
+    await issueDate.get('button').trigger('click')
+    await flushPromises()
+    expect(passports).toHaveBeenLastCalledWith(expect.objectContaining({ sort: 'valid_from', direction: 'asc' }))
+    await wrapper.findAll('button').find(button => button.text() === 'Обновить')!.trigger('click')
+    await flushPromises()
+    expect(passports).toHaveBeenCalledTimes(3)
+    expect(issueDate.attributes('aria-sort')).toBe('ascending')
+    wrapper.unmount()
+  })
+
   it('hides edit controls for viewers', async () => {
     const wrapper = await render('viewer')
     expect(wrapper.text()).not.toContain('Изменить')

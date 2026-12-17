@@ -11,10 +11,11 @@ import { useServerTable } from '@/composables/useServerTable'
 import { useToast } from '@/composables/useToast'
 import type { ColumnDef } from '@/composables/useDataTable'
 import type { EventItem, Paginated, TableQueryState } from '@/types'
-import { formatLocalDate, formatShortDate, humanizeDatesInText } from '@/utils/dates'
+import { formatLocalDate, formatShortDate } from '@/utils/dates'
 import { MODULE_LABELS, labelEventSource, labelEventType } from '@/utils/labels'
 import { getEventStatusMeta, resolveEventStatus } from '@/utils/statuses'
 import { useAuthStore } from '@/stores/auth'
+import Chekmark from '@/components/icons/Chekmark.vue'
 
 const auth = useAuthStore()
 const route = useRoute()
@@ -71,11 +72,7 @@ const createOpen = computed(() => auth.canEdit() && route.query.create === '1')
 const createInitialDate = formatLocalDate(new Date())
 
 const columns: ColumnDef<EventItem>[] = [
-  {
-    key: 'title',
-    label: 'Название',
-    format: (value) => humanizeDatesInText(value as string | null),
-  },
+  { key: 'title', label: 'Название' },
   {
     key: 'event_date',
     label: 'Дата',
@@ -94,7 +91,7 @@ const columns: ColumnDef<EventItem>[] = [
     getValue: (row) => row.event_type,
     format: (value) => labelEventType(value as string | null),
   },
-  {
+  /*{
     key: 'source',
     label: 'Источник',
     getValue: (row) => row.source,
@@ -104,7 +101,7 @@ const columns: ColumnDef<EventItem>[] = [
     key: 'created_by',
     label: 'Создал',
     getValue: (row) => row.created_by ?? '—',
-  },
+  },*/
   {
     key: 'status',
     label: 'Статус',
@@ -246,11 +243,13 @@ async function onCreated() {
           <button
             v-if="auth.canEdit() && resolveEventStatus(row.status, row.effective_status) !== 'completed' && row.status !== 'cancelled'"
             class="btn secondary"
+            style="padding: 0%; width: 2vw; height: 2vw; display: flex; justify-content: center; align-items: center; border-radius: 10px;"
             type="button"
             :disabled="completingId === row.id"
             @click.stop="completeOrChoose(row)"
           >
-            {{ completingId === row.id ? 'Сохранение...' : 'Выполнить' }}
+          <Chekmark></Chekmark>
+            <!--{{ completingId === row.id ? 'Сохранение...' : '+' }}-->
           </button>
         </template>
       </DataTable>

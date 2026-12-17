@@ -10,12 +10,14 @@ import {
 
 describe('status dictionaries', () => {
   it('maps passport statuses to Russian labels', () => {
-    expect(getPassportStatusMeta('ok')).toEqual({ label: 'Сделан', variant: 'success' })
+    expect(getPassportStatusMeta('ok')).toEqual({ label: 'Действующий', variant: 'success' })
     expect(getPassportStatusMeta('requires_preparation')).toEqual({
       label: 'Подготовить документы',
       variant: 'warning',
     })
-    expect(getPassportStatusMeta('expired')).toEqual({ label: 'Просрочен', variant: 'danger' })
+    expect(getPassportStatusMeta('expired')).toEqual({ label: 'Истек срок действия', variant: 'danger' })
+    expect(getPassportStatusMeta('extra_1')).toEqual({ label: 'Доп. статус 1', variant: '' })
+    expect(getPassportStatusMeta('extra_2')).toEqual({ label: 'Доп. статус 2', variant: 'warning' })
     expect(getPassportStatusMeta(null)).toEqual({ label: 'Не указан', variant: '' })
   })
 
@@ -40,9 +42,9 @@ describe('status dictionaries', () => {
 
   it('maps reward statuses to Russian labels', () => {
     expect(getRewardStatusMeta('not_delivered')).toEqual({ label: 'Не вручено', variant: '' })
-    expect(getRewardStatusMeta('in_hr')).toEqual({ label: 'В кадрах', variant: 'warning' })
+    expect(getRewardStatusMeta('in_hr')).toEqual({ label: 'Н(ОК)', variant: 'warning' })
     expect(getRewardStatusMeta('delivered')).toEqual({ label: 'Вручено', variant: 'success' })
-    expect(getRewardStatusMeta('extra_1')).toEqual({ label: 'Доп. статус 1', variant: '' })
+    expect(getRewardStatusMeta('extra_1')).toEqual({ label: 'в УУВ', variant: '' })
   })
 
   it('maps contract report display statuses', () => {

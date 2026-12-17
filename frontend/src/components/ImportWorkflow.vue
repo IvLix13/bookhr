@@ -255,7 +255,7 @@ async function onGradeCreated() {
     job.value = (await api.revalidateImport(job.value.id)) as ImportJob
     pruneGradeSkips()
     closeGradeModal()
-    toast.success('Грейд добавлен')
+    toast.success('Грейд добавлено')
   } catch (err) {
     error.value = normalizeError(err)
     toast.error(error.value)
@@ -268,7 +268,7 @@ function unknownGradeHint(): string {
   if (auth.canEdit()) {
     return 'Грейды из файла, которых нет в справочнике. Заведите их или пропустите — иначе импорт нельзя подтвердить.'
   }
-  return 'Грейды из файла, которых нет в справочнике. Завести грейд может администратор или HR. Пропустите грейд, чтобы импортировать сотрудников без него.'
+  return 'Грейды из файла, которых нет в справочнике. Завести грейд может администратор или Кадровик. Пропустите звание, чтобы импортировать сотрудников без него.'
 }
 
 function gradeStatus(name: string): string {
@@ -372,12 +372,12 @@ function rowsLabel(count: number): string {
       </section>
 
       <section v-if="!isRewards && job.status === 'validated'" class="tenure-options">
-        <h3>Награды за стаж</h3>
+        <h3>Награды за выслугу</h3>
         <label class="tenure-check">
           <input v-model="markReachedTenure" type="checkbox" />
           <span>
-            Автоматически отмечать достигнутые награды за стаж
-            <span class="hint">Если стаж уже позволяет получить награду (10/15/20 лет), она отмечается как полученная с датой достижения.</span>
+            Автоматически отмечать достигнутые награды за выслугу
+            <span class="hint">Если выслугу уже позволяет получить награду (10/15/20 лет), она отмечается как полученная с датой достижения.</span>
           </span>
         </label>
         <label class="tenure-check" :class="{ disabled: !markReachedTenure }">
@@ -387,7 +387,7 @@ function rowsLabel(count: number): string {
             :disabled="!markReachedTenure"
           />
           <span>
-            Обновить стаж у имеющихся сотрудников
+            Обновить выслугу у имеющихся сотрудников
             <span class="hint">Иначе автоотметка применяется только к вновь создаваемым сотрудникам.</span>
           </span>
         </label>
@@ -400,7 +400,7 @@ function rowsLabel(count: number): string {
         Разрешите все дубликаты перед подтверждением импорта.
       </p>
       <p v-else-if="unresolvedGrades" class="error">
-        Разрешите неизвестные грейды перед подтверждением импорта.
+        Разрешите неизвестные грейда перед подтверждением импорта.
       </p>
       <button
         class="btn secondary"

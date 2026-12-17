@@ -80,7 +80,11 @@ async function save() {
               {{ getPassportStatusMeta(status).label }}
             </option>
           </select>
-          <p v-if="!mode" class="hint">Статусы «Сделан», «Подготовить документы» и «Просрочен» рассчитываются по датам.</p>
+          <p v-if="!mode" class="hint">
+            По датам автоматически определяется один из трёх статусов —
+            «{{ getPassportStatusMeta('ok').label }}», «{{ getPassportStatusMeta('requires_preparation').label }}»
+            или «{{ getPassportStatusMeta('expired').label }}».
+          </p>
           <p v-else class="hint">Статус сохраняется вручную. Автоматические мероприятия и напоминания приостановлены.</p>
 
           <label for="passport-valid-from">Дата выдачи / начала действия паспорта<span v-if="requiresDate"> *</span></label>

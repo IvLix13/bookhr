@@ -88,7 +88,7 @@ onBeforeUnmount(cancelPendingFrames)
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0.85rem 0.35rem;
+  padding: 0.85rem 0.1rem;
   border-radius: var(--radius-lg);
   color: var(--muted);
   background-color: transparent;
@@ -98,7 +98,7 @@ onBeforeUnmount(cancelPendingFrames)
     transform var(--transition),
     filter var(--transition);
 }
-
+/*
 .nav-item::before {
   content: '';
   position: absolute;
@@ -113,7 +113,7 @@ onBeforeUnmount(cancelPendingFrames)
   transition: transform var(--transition-slow) var(--ease-out);
   z-index: 2;
 }
-
+*/
 .nav-item.active::before {
   transform: translateY(-50%) scaleY(1);
 }
@@ -139,8 +139,8 @@ onBeforeUnmount(cancelPendingFrames)
 
 .nav-item.animated .nav-bg {
   transition:
-    transform var(--transition-slow) var(--ease-out),
-    opacity var(--transition-slow) var(--ease-out);
+    transform 600ms var(--ease-out),
+    opacity 600ms var(--ease-out);
 }
 
 .nav-icon {
@@ -165,7 +165,7 @@ onBeforeUnmount(cancelPendingFrames)
 
 .nav-item:hover :deep(.icon),
 .nav-item.active :deep(.icon) {
-  transform: scale(1.12);
+  transform: scale(1);
 }
 
 .nav-item.expanded {
@@ -187,10 +187,10 @@ onBeforeUnmount(cancelPendingFrames)
 
 .nav-item.animated .nav-icon {
   transition:
-    width var(--transition-slow) var(--ease-out),
-    margin-right var(--transition-slow) var(--ease-out),
-    opacity var(--transition) var(--ease-out),
-    transform var(--transition-slow) var(--ease-out);
+    width 420ms var(--ease-out),
+    margin-right 420ms var(--ease-out),
+    opacity 220ms var(--ease-out),
+    transform 420ms var(--ease-out);
 }
 
 .nav-item:not(.expanded):hover,

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import PassportEditModal from '@/components/PassportEditModal.vue'
+import Edit from '@/components/icons/Edit.vue'
+import Refresh from '@/components/icons/Refresh.vue'
 import DataTable from '@/components/DataTable.vue'
 import PageState from '@/components/PageState.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
@@ -60,12 +62,14 @@ function onQueryUpdate(patch: Partial<TableQueryState>) {
 
 <template>
   <section class="card page">
-    <header class="page-header"><h2>Паспорта</h2><button class="btn ghost" type="button" @click="table.reload()">Обновить</button></header>
+    <header class="page-header">
+      <h2>Паспорта</h2>
+      <button class="btn ghost passport-action" type="button" :disabled="table.loading.value || table.refreshing.value" @click="table.reload()">
+        <Refresh :size="20" /> Обновить
+      </button>
+    </header>
     <PageState
-      :loading="table.loading.value"
-      :refreshing="table.refreshing.value"
       :error="table.error.value"
-      :has-data="table.rows.value.length > 0"
       @retry="table.reload()"
     >
       <DataTable
@@ -92,7 +96,9 @@ function onQueryUpdate(patch: Partial<TableQueryState>) {
           />
         </template>
         <template #cell-edit="{ row }">
-          <button v-if="auth.canEdit() && row.id" type="button" class="btn ghost" @click="editing = row">Изменить</button>
+          <button v-if="auth.canEdit() && row.id" type="button" class="btn secondary passport-action" @click="editing = row">
+            <Edit :size="20" /> Изменить
+          </button>
         </template>
       </DataTable>
     </PageState>
@@ -105,4 +111,6 @@ function onQueryUpdate(patch: Partial<TableQueryState>) {
   padding: 1rem;
 }
 .page-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.page-header h2 { margin-top: 0.5rem; }
+.passport-action { display: inline-flex; align-items: center; gap: 5px; }
 </style>

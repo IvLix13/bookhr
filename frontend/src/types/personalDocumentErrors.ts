@@ -1,5 +1,5 @@
 export type PersonalDocumentErrorCode =
-  | 'grade'
+  | 'rank'
   | 'post'
   | 'contract'
   | 'photo'
@@ -12,7 +12,7 @@ export interface PersonalDocumentErrorsCard {
   ldnumber: string
   cardnumber: string | null
   full_name: string
-  grade: string | null
+  rank: string | null
   errors: PersonalDocumentErrorCode[]
   personal_file_url: string
 }

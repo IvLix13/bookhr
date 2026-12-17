@@ -4,12 +4,12 @@ import EventDetailModal from '@/components/EventDetailModal.vue'
 import PageState from '@/components/PageState.vue'
 import { api } from '@/api/client'
 import { useAsyncResource } from '@/composables/useAsyncResource'
+import Refresh from './icons/Refresh.vue'
 import {
   attentionEventId,
   attentionItemKey,
   type BackendAttentionItem,
 } from '@/utils/attention'
-import { formatShortDate, humanizeDatesInText } from '@/utils/dates'
 
 withDefaults(
   defineProps<{
@@ -56,7 +56,7 @@ const categoryLabels: Record<string, string> = {
   contracts: 'Договоры',
   passports: 'Паспорта',
   grades: 'Грейды',
-  tenure: 'Награды за стаж',
+  tenure: 'стаж',
 }
 
 const categoryOrder = ['events', 'contracts', 'passports', 'grades', 'tenure'] as const
@@ -177,10 +177,11 @@ defineExpose({ reload: loadAttention })
       <button
         type="button"
         class="btn ghost"
+        style="border: none; background: none;"
         :disabled="resource.isBusy()"
         @click="loadAttentionAll()"
       >
-        Обновить
+        <Refresh></Refresh>
       </button>
     </header>
 
@@ -212,7 +213,7 @@ defineExpose({ reload: loadAttention })
           @click="toggleCategoryFilter(String(key))"
         >
           <span class="count-label">{{ categoryLabel(String(key)) }}</span>
-          <strong>{{ count }}</strong>
+          <span style="font-weight: 600;">{{ count }}</span>
         </button>
       </TransitionGroup>
 
@@ -225,14 +226,14 @@ defineExpose({ reload: loadAttention })
             @click="openAttentionItem(item)"
           >
             <div class="attention-main">
-              <strong>{{ humanizeDatesInText(item.title) }}</strong>
-              <p v-if="item.subtitle">{{ humanizeDatesInText(item.subtitle) }}</p>
+              <strong>{{ item.title }}</strong>
+              <p v-if="item.subtitle">{{ item.subtitle }}</p>
             </div>
             <div class="attention-meta">
               <span class="badge" :class="severityClass(item.severity)">
                 {{ categoryLabel(item.category) }}
               </span>
-              <time v-if="item.due_date">{{ humanizeDatesInText(formatShortDate(item.due_date)) }}</time>
+              <time v-if="item.due_date">{{ item.due_date }}</time>
             </div>
           </button>
         </li>
@@ -296,7 +297,7 @@ defineExpose({ reload: loadAttention })
   padding: 0.25rem 0.65rem;
   font-size: 0.85rem;
   background: transparent;
-  color: inherit;
+  color: gray;
   font: inherit;
   cursor: pointer;
   transition: background var(--transition), transform var(--transition),
@@ -307,6 +308,7 @@ defineExpose({ reload: loadAttention })
   background: var(--accent-soft);
   border-color: var(--accent-border, var(--accent));
   transform: translateY(-1px);
+  color: #2f6fed;
 }
 
 .count-chip.active {
@@ -316,7 +318,6 @@ defineExpose({ reload: loadAttention })
 }
 
 .count-label {
-  color: var(--muted);
 }
 
 .attention-list {
@@ -382,5 +383,8 @@ defineExpose({ reload: loadAttention })
 .badge.info {
   background: var(--accent-soft);
   color: var(--accent);
+}
+strong {
+  font-weight: 600 !important;
 }
 </style>

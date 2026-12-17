@@ -5,8 +5,8 @@ import { api } from '@/api/client'
 import { normalizeError } from '@/api/errors'
 import { useFocusTrap } from '@/composables/useFocusTrap'
 import { MODULE_LABELS } from '@/utils/labels'
-import { humanizeDatesInText } from '@/utils/dates'
 import type { SearchResult } from '@/types'
+import SearchIco from '@/components/icons/Search.vue'
 
 const router = useRouter()
 
@@ -156,8 +156,8 @@ onUnmounted(() => {
 <template>
   <div class="global-search">
     <button type="button" class="search-trigger" aria-label="Открыть поиск" @click="openSearch">
-      <span class="search-trigger-label">Поиск...</span>
-      <kbd>Ctrl K</kbd>
+      <SearchIco></SearchIco>
+      <span class="search-trigger-label"> Поиск</span>
     </button>
 
     <div v-if="open" class="search-overlay" @click.self="closeSearch">
@@ -175,7 +175,7 @@ onUnmounted(() => {
             @keydown="onInputKeydown"
           />
           <button type="button" class="btn ghost close-btn" aria-label="Закрыть поиск" @click="closeSearch">
-            Esc
+            ×
           </button>
         </div>
 
@@ -201,8 +201,8 @@ onUnmounted(() => {
             @click="selectResult(result)"
           >
             <div class="result-main">
-              <strong>{{ humanizeDatesInText(result.title) }}</strong>
-              <span v-if="result.subtitle" class="result-subtitle">{{ humanizeDatesInText(result.subtitle) }}</span>
+              <strong>{{ result.title }}</strong>
+              <span v-if="result.subtitle" class="result-subtitle">{{ result.subtitle }}</span>
             </div>
             <span class="badge">{{ typeLabel(result.type) }}</span>
           </li>
@@ -221,13 +221,24 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 0.75rem;
-  min-width: 220px;
+  min-width: 100px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 0.55rem 0.85rem;
   background: var(--surface);
   color: var(--muted);
   text-align: left;
+  transition:
+    transform var(--transition),
+    box-shadow var(--transition),
+    filter var(--transition);
+}
+
+.search-trigger:hover{
+  color: #2f6fed;
+  border: #2f6fed 1px solid;
+  background-color: #e8efff;
+  transform: translateY(-1px);
 }
 
 .search-trigger-label {
@@ -255,9 +266,10 @@ onUnmounted(() => {
 
 .search-panel {
   width: min(640px, 100%);
-  padding: 0.85rem;
+  padding: 0.5rem;
   display: grid;
   gap: 0.75rem;
+  border-radius: 18px;
 }
 
 .search-input-wrap {
@@ -275,6 +287,8 @@ onUnmounted(() => {
 
 .close-btn {
   white-space: nowrap;
+  border-radius: 10px;
+  height: 100%;
 }
 
 .search-state {

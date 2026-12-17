@@ -8,7 +8,6 @@ export interface ColumnDef<T> {
   label: string
   sortable?: boolean
   filterable?: boolean
-  /** Server-side sort field when it differs from column key (e.g. nearest_date). */
   sortKey?: string
   getValue?: (row: T) => unknown
   format?: (value: unknown, row: T) => string

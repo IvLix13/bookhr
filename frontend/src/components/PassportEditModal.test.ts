@@ -26,6 +26,8 @@ describe('PassportEditModal', () => {
   it('offers automatic mode and exactly two manual states', () => {
     const wrapper = render()
     expect(wrapper.findAll('option').map(o => o.text())).toEqual(['По сроку действия (авто)', 'Доп. статус 1', 'Доп. статус 2'])
+    expect(wrapper.text()).toContain('Действующий')
+    expect(wrapper.text()).toContain('Истек срок действия')
     expect(wrapper.find('input[type=date]').attributes('required')).toBeUndefined()
   })
 

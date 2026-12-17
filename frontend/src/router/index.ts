@@ -13,14 +13,8 @@ const router = createRouter({
       component: () => import('@/layouts/AppShell.vue'),
       meta: { requiresAuth: true },
       children: [
-        { path: 'onboarding/create', name: 'onboarding-create', component: () => import('@/views/OnboardingCreateView.vue') },
+        { path: 'onboarding/create', name: 'onboarding-create', component: () => import('@/views/OnboardingCreateView.vue')},
         { path: 'onboarding', name: 'onboarding', component: () => import('@/views/OnboardingView.vue') },
-        {
-          path: 'personal-document-errors',
-          name: 'personal-document-errors',
-          component: () => import('@/views/PersonalDocumentErrorsView.vue'),
-          meta: { requiresEdit: true },
-        },
         {
           path: '',
           name: 'calendar',
@@ -37,8 +31,8 @@ const router = createRouter({
           redirect: { name: 'events', query: { create: '1' } },
           meta: { requiresEdit: true },
         },
-        { path: 'employees', name: 'employees', component: () => import('@/views/EmployeesView.vue') },
-        { path: 'contracts', name: 'contracts', component: () => import('@/views/ContractsView.vue') },
+        { path: 'employees', name: 'employees', component: () => import('@/views/EmployeesView.vue'), meta: { requiresEdit: true }, },
+        { path: 'contracts', name: 'contracts', component: () => import('@/views/ContractsView.vue'), meta: { requiresEdit: true }, },
         {
           path: 'grades',
           name: 'grades',
@@ -62,7 +56,7 @@ const router = createRouter({
         {
           path: 'import',
           component: () => import('@/views/import/ImportLayout.vue'),
-          meta: { requiresEdit: true },
+          meta: { requiresAdmin: true },
           children: [
             { path: '', redirect: { name: 'import-employees' } },
             {
@@ -81,12 +75,18 @@ const router = createRouter({
           path: 'statistics',
           name: 'statistics',
           component: () => import('@/views/StatisticsView.vue'),
-          meta: { requiresEdit: true },
+          meta: { requiresAdmin: true },
         },
         {
           path: 'grade-catalog',
           name: 'grade-catalog',
           component: () => import('@/views/GradeCatalogView.vue'),
+          meta: { requiresEdit: true },
+        },
+        {
+          path: 'personal-document-errors',
+          name: 'personal-document-errors',
+          component: () => import('@/views/PersonalDocumentErrorsView.vue'),
           meta: { requiresEdit: true },
         },
         {
@@ -104,7 +104,8 @@ const router = createRouter({
               path: 'notifications',
               name: 'settings-notifications',
               component: () => import('@/views/settings/SettingsNotificationsTab.vue'),
-              meta: { requiresEdit: true },
+              meta: { requiresEdit: true, requiresAdmin: true },
+              
             },
           ],
         },

@@ -10,6 +10,7 @@ import type { Paginated, TableQueryState, TenureRow } from '@/types'
 import { MODULE_LABELS } from '@/utils/labels'
 import { formatShortDate } from '@/utils/dates'
 import { useAuthStore } from '@/stores/auth'
+import Edit from '@/components/icons/Edit.vue'
 
 const auth = useAuthStore()
 const editing = ref<TenureRow | null>(null)
@@ -69,19 +70,13 @@ const columns: ColumnDef<TenureRow>[] = [
   { key: 'full_name', label: 'ФИО' },
   {
     key: 'tenure_years',
-    label: 'Стаж (всего)',
+    label: 'Выслуга (всего)',
     getValue: (row) => row.tenure_years,
     format: (value) => `${value} лет`,
   },
-  {
-    key: 'continuous_tenure_years',
-    label: 'Текущий период',
-    getValue: (row) => row.continuous_tenure_years ?? row.tenure_years,
-    format: (value) => `${value} лет`,
-  },
-  makeAwardColumn('10', '10 лет'),
-  makeAwardColumn('15', '15 лет'),
-  makeAwardColumn('20', '20 лет'),
+  makeAwardColumn('10', ''),
+  makeAwardColumn('15', ''),
+  makeAwardColumn('20', ''),
   {
     key: 'actions',
     label: '',
@@ -109,7 +104,7 @@ async function handleSaved() {
 </script>
 
 <template>
-  <section class="card page">
+  <section class="card page" style="padding-top: 1.7rem;">
     <header><h2>{{ MODULE_LABELS.awards }}</h2></header>
 
     <TenureAwardEditForm
@@ -140,7 +135,7 @@ async function handleSaved() {
         :sort-dir="table.query.value.direction"
         :search="table.query.value.q"
         :column-filters="table.query.value.columnFilters"
-        search-placeholder="Поиск по наградам за стаж..."
+        search-placeholder="Поиск..."
         @update:query="onQueryUpdate"
       >
         <template #cell-award_10="{ row, display }">
@@ -168,7 +163,7 @@ async function handleSaved() {
             type="button"
             @click="startEdit(row)"
           >
-            Изменить
+            <Edit></Edit>
           </button>
         </template>
       </DataTable>

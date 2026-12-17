@@ -2,7 +2,7 @@
 import { ref, watch } from 'vue'
 import { api } from '@/api/client'
 import type { TenureRow } from '@/types'
-import { formatShortDate } from '@/utils/dates'
+import { formatNumericDate } from '@/utils/dates'
 
 const MILESTONES = ['10', '15', '20'] as const
 
@@ -70,7 +70,7 @@ async function submit() {
     await Promise.all(updates)
     emit('saved')
   } catch (err) {
-    error.value = err instanceof Error ? err.message : 'Не удалось сохранить награды за стаж'
+    error.value = err instanceof Error ? err.message : 'Не удалось сохранить награды за выслугу'
   } finally {
     submitting.value = false
   }
@@ -81,11 +81,7 @@ async function submit() {
   <form v-if="row" class="form card" @submit.prevent="submit">
     <header class="form-header">
       <div>
-        <h3>Награды за стаж: {{ row.full_name ?? 'Сотрудник' }}</h3>
-        <p>
-          Суммарный стаж: {{ row.tenure_years }} лет · Текущий период:
-          {{ row.continuous_tenure_years ?? row.tenure_years }} лет
-        </p>
+        <h3 style="font-size: 25px; margin-top: 10px; margin-left: 5px;"> {{ row.full_name ?? 'Сотрудник' }}</h3>
       </div>
       <button class="btn ghost" type="button" @click="emit('cancel')">×</button>
     </header>
@@ -94,7 +90,7 @@ async function submit() {
       <section v-for="key in MILESTONES" :key="key" class="award-block">
         <h4>{{ key }} лет</h4>
         <p v-if="form[key].milestone_date" class="hint">
-          Плановая дата (суммарный стаж): {{ formatShortDate(form[key].milestone_date) }}
+          Плановая дата (суммарный выслугу): {{ formatNumericDate(form[key].milestone_date) }}
         </p>
         <label class="checkbox">
           <input v-model="form[key].is_received" type="checkbox" :disabled="form[key].id == null" />

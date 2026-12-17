@@ -38,7 +38,7 @@ const formTitle = computed(() =>
 
 const submitLabel = computed(() => {
   if (saving.value) return 'Сохранение...'
-  return props.mode === 'edit' ? 'Сохранить изменения' : 'Добавить грейд'
+  return props.mode === 'edit' ? 'Сохранить изменения' : '+ Добавить грейд'
 })
 
 async function loadGrades() {
@@ -105,7 +105,7 @@ async function saveGrade() {
     switch (props.mode) {
       case 'edit': {
         if (!props.grade) {
-          throw new Error('Не выбран грейд для редактирования')
+          throw new Error('Не выбрано грейд для редактирования')
         }
         saved = (await api.updateGradeCatalog(props.grade.id, body)) as Grade
         break

@@ -23,7 +23,7 @@ const dated = computed(() => columns.value.filter(c => c.field_type === 'stage' 
 const filled = computed(() => dated.value.filter(c => values.value[c.id]?.planned_date).length)
 const visible = computed(() => columns.value.filter(c => c.title.toLocaleLowerCase('ru').includes(stageSearch.value.toLocaleLowerCase('ru'))))
 const eligiblePeople = computed(() => people.value.filter(p => step.value !== 1 || p.person_uuid !== employee.value?.person_uuid))
-const grade = (p?: OnboardingCandidate) => p?.actual_grade?.name || 'Грейд не назначен'
+const grade = (p?: OnboardingCandidate) => p?.actual_grade?.name || 'Нет грейда'
 const payload = (): OnboardingDraft => ({ employment_id: employee.value!.id, mentor_id: mentor.value!.id, cells: columns.value.map(c => ({ column_id: c.id, column_version: c.version, values: { ...values.value[c.id] } })) })
 function markDirty() { dirty.value = true }
 async function loadPeople(reset = false) {
@@ -125,13 +125,13 @@ onUnmounted(() => { alive = false; requestId++; clearTimeout(timer); window.remo
           <div v-if="step < 2 && !review" class="toolbar"><input v-model="search" :disabled="busy" type="search" aria-label="Поиск сотрудников по ФИО" placeholder="Поиск по ФИО" /><span v-if="loading" role="status">Поиск…</span></div>
           <div v-if="step === 2 || review" class="toolbar"><input v-model="stageSearch" type="search" aria-label="Поиск мероприятий" placeholder="Найти мероприятие" /><span>{{ visible.length }} из {{ columns.length }}</span></div>
           <div class="list" :aria-busy="loading">
-            <template v-if="step < 2 && !review"><label v-for="p in eligiblePeople" :key="p.id" class="person" :class="{ selected: (step === 0 ? employee : mentor)?.id === p.id }"><input type="radio" name="person" :checked="(step === 0 ? employee : mentor)?.id === p.id" :disabled="busy || loading" @change="selectPerson(p)" /><span><strong>{{ p.full_name }}</strong><small>{{ grade(p) }} · Приём: {{ p.hire_date }} {{ p.status === 'dismissed' ? ' · Уволен' : '' }}</small></span></label><p v-if="!eligiblePeople.length && !loading">Сотрудники не найдены.</p></template>
+            <template v-if="step < 2 && !review"><label v-for="p in eligiblePeople" :key="p.id" class="person" :class="{ selected: (step === 0 ? employee : mentor)?.id === p.id }"><input type="radio" name="person" :checked="(step === 0 ? employee : mentor)?.id === p.id" :disabled="busy || loading" @change="selectPerson(p)" /><span><strong>{{ p.full_name }}</strong><small>{{ grade(p) }} </small></span></label><p v-if="!eligiblePeople.length && !loading">Сотрудники не найдены.</p></template>
             <template v-else-if="step === 2 || review">
               <div class="row table-head"><span>Мероприятие / поле</span><span>Плановая дата / значение</span></div>
               <div v-for="c in visible" :key="c.id" class="row">
                 <div class="stage-name">
                   <label :for="`field-${c.id}`">{{ c.title }}</label>
-                  <em v-if="['stage', 'checkbox'].includes(c.field_type)" class="responsible-department">Ответственный отдел: {{ c.responsible_department || '—' }}</em>
+                  <em v-if="['stage', 'checkbox'].includes(c.field_type)" class="responsible-department">Ответственный: {{ c.responsible_department || '—' }}</em>
                 </div>
                 <div>
                   <template v-if="c.field_type === 'stage'">

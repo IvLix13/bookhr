@@ -76,7 +76,7 @@ function eventChipClasses(event: EventItem) {
 
 <template>
   <section class="calendar card">
-    <header>
+    <header style="padding-bottom: 1rem;">
       <button class="btn ghost" type="button" aria-label="Предыдущий месяц" @click="prevMonth">←</button>
       <h2>{{ monthNameYear }} <span class="year-abbr">г.</span></h2>
       <button class="btn ghost" type="button" aria-label="Следующий месяц" @click="nextMonth">→</button>
@@ -111,7 +111,7 @@ function eventChipClasses(event: EventItem) {
               :class="eventChipClasses(event)"
             >
               {{ humanizeDatesInText(event.title) }}
-            </div>
+          </div>
           </TransitionGroup>
           <span v-if="cell.events.length > 3" class="more">+{{ cell.events.length - 3 }}</span>
         </button>
@@ -124,6 +124,7 @@ function eventChipClasses(event: EventItem) {
 <style scoped>
 .calendar {
   padding: 1rem;
+  padding-top: 2rem;
 }
 
 header {
@@ -216,8 +217,9 @@ header h2 {
 .events {
   display: grid;
   gap: 0.25rem;
+  align-content: start;
+  
 }
-
 .event-chip {
   font-size: 0.72rem;
   padding: 0.25rem 0.35rem;
@@ -227,6 +229,9 @@ header h2 {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  height: fit-content;
+  margin-left: 10px;
+
 }
 
 .event-chip--past {

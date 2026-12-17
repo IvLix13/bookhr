@@ -13,7 +13,6 @@ import type { OnboardingColumn, OnboardingPlan, OnboardingCell } from '@/types/o
 const props = defineProps<{ planId: number; columns: OnboardingColumn[]; today?: string }>()
 const emit = defineEmits<{ close: []; changed: []; deleted: [] }>()
 const auth = useAuthStore()
-const editable = computed(() => auth.canEdit() || auth.user?.role === 'viewer')
 const plan = ref<OnboardingPlan | null>(null)
 const loading = ref(false)
 const error = ref('')
@@ -25,12 +24,6 @@ const dirty = computed(() => curatorEditing.value && curator.value !== initialCu
 const curatorSaving = ref(false)
 const curatorError = ref('')
 const curatorConflict = ref(false)
-const curatorSaveBlocked = computed(() =>
-  curatorSaving.value || curatorConflict.value || !editable.value || loading.value || !!error.value,
-)
-const curatorSubmitBlocked = computed(() =>
-  curatorSaveBlocked.value || (auth.user?.role === 'viewer' && !dirty.value),
-)
 const state = computed(() => ({ dirty: dirty.value, busy: curatorSaving.value }))
 function editCurator() {
   if (blocked.value) return
@@ -44,7 +37,7 @@ function editCurator() {
   curatorEditing.value = true
 }
 async function saveCurator() {
-  if (curatorSubmitBlocked.value) return
+  if (curatorSaving.value || curatorConflict.value || !auth.canEdit() || loading.value || !!error.value) return
   curatorSaving.value = true
   curatorError.value = ''
   try {
@@ -61,6 +54,7 @@ const deletion = ref<'plan' | 'employee' | null>(null)
 const editing = ref<{ column: OnboardingColumn; cell?: OnboardingCell } | null>(null)
 const today = computed(() => props.today ?? moscowToday())
 const summary = computed(() => plan.value ? planSummary(plan.value, props.columns, today.value) : null)
+const editable = computed(() => auth.canEdit() || (auth.user?.role === 'viewer' && !!auth.user.full_name?.trim() && auth.user.full_name.trim().toLocaleLowerCase('ru') === plan.value?.full_name?.trim().toLocaleLowerCase('ru')))
 const exporting = ref(false)
 const exportError = ref('')
 async function exportPlan() {
@@ -93,11 +87,7 @@ async function load() {
   try {
     const data = await api.onboardingPlan(props.planId)
     if (id === requestId) plan.value = data
-  } catch (err) {
-    if (id !== requestId) return
-    if (err instanceof ApiError && err.status === 404) plan.value = null
-    error.value = normalizeError(err)
-  }
+  } catch (err) { if (id === requestId) error.value = normalizeError(err) }
   finally { if (id === requestId) loading.value = false }
 }
 function close() {
@@ -118,16 +108,15 @@ onMounted(load)
 </script>
 
 <template>
-  <OnboardingDialog title="План сотрудника" layout="plan" :consume-escape="consumeEscape" :busy="state.busy || !!editing || !!deletion || discard" @close="close">
+  <OnboardingDialog title="План работы ввода в должность" layout="plan" :consume-escape="consumeEscape" :busy="state.busy || !!editing || !!deletion || discard" @close="close">
     <template #header-actions>
       <div ref="menuAnchor" class="menu-anchor" @keydown.esc="menuEscape">
         <button ref="menuButton" class="btn secondary" :disabled="state.busy || !!editing || !!deletion || discard" aria-label="Действия с планом" :aria-controls="menuId" :aria-expanded="menu" @click="menu = !menu">☰</button>
         <div v-if="menu" :id="menuId" class="action-menu">
-          <button v-if="auth.canEdit()" class="btn ghost" :disabled="blocked" @click="exportPlan">{{ exporting ? 'Выгрузка…' : 'Выгрузить план' }}</button>
-          <button v-if="editable" class="btn ghost" :disabled="blocked" @click="editCurator">Изменить наставника</button>
+          <button class="btn ghost" :disabled="blocked" @click="exportPlan">{{ exporting ? 'Выгрузка…' : 'Выгрузить план' }}</button>
+          <button v-if="auth.canEdit()" class="btn ghost" :disabled="blocked" @click="editCurator">Изменить наставника</button>
           <hr v-if="auth.canEdit()" />
           <button v-if="auth.canEdit()" class="btn ghost danger" :disabled="blocked" @click="remove('plan')">Удалить план</button>
-          <button v-if="auth.canEdit()" class="btn ghost danger" :disabled="blocked" @click="remove('employee')">Удалить сотрудника и план</button>
           <hr /><button class="btn ghost" :disabled="state.busy" @click="close">Закрыть окно</button>
         </div>
       </div>
@@ -142,20 +131,18 @@ onMounted(load)
       <p v-if="error" role="alert" class="error">{{ error }} <button class="btn secondary" @click="load">Повторить загрузку</button></p>
       <template v-if="plan">
         <section class="employee-summary" :aria-label="`Сведения: ${plan.full_name || 'Сотрудник'}`">
-          <h3>{{ plan.employee_short_name || plan.full_name || 'Сотрудник' }}</h3><p>{{ plan.employee_position || 'Должность не указана' }}</p><p class="muted">{{ plan.department_name || 'Отдел не указан' }} · Прибыл {{ formatShortDate(summary?.arrival) }}</p>
+          <h3>{{  plan.full_name || 'Сотрудник' }}</h3><p>{{ plan.employee_position || 'Должность не указана' }}</p>
           <span v-if="plan.employment_status === 'dismissed'" class="badge danger">Уволен</span>
-          <div class="facts-grid"><div class="fact"><span>Грейд</span><strong class="grade">{{ plan.grade || 'Грейд не назначен' }}</strong></div><div class="fact"><span>Наставник</span><strong>{{ plan.curator_name || 'Не назначен' }}</strong></div><div class="fact" v-if="summary"><div class="progress-caption"><span>Выполнение плана</span><strong>{{ summary.percent }}%</strong></div><div class="progress-track" role="progressbar" aria-label="Выполнение плана" :aria-valuenow="summary.percent" aria-valuemin="0" aria-valuemax="100" :aria-valuetext="summary.total ? `Выполнено ${summary.counts.completed} из ${summary.total}` : 'Нет обязательных этапов'"><span v-for="(count, key) in { done: summary.counts.completed, working: summary.counts.in_progress, overdue: summary.counts.overdue }" :key="key" :class="key" :style="{ width: `${summary.total ? count / summary.total * 100 : 0}%` }" /></div><small>{{ summary.total ? `Выполнено ${summary.counts.completed} из ${summary.total} этапов` : 'Нет обязательных этапов' }}</small><small v-if="summary.counts.overdue" class="overdue-summary">Просрочено: {{ summary.counts.overdue }}</small></div></div>
+          <div class="facts-grid"><div class="fact"><span>Наставник</span><strong>{{ plan.curator_name || 'Не назначен' }}</strong></div><div class="fact" v-if="summary"><div class="progress-caption"><span>Выполнение плана</span><strong>{{ summary.percent }}%</strong></div><div class="progress-track" role="progressbar" aria-label="Выполнение плана" :aria-valuenow="summary.percent" aria-valuemin="0" aria-valuemax="100" :aria-valuetext="summary.total ? `Выполнено ${summary.counts.completed} из ${summary.total}` : 'Нет обязательных этапов'"><span v-for="(count, key) in { done: summary.counts.completed, working: summary.counts.in_progress }" :key="key" :class="key" :style="{ width: `${summary.total ? count / summary.total * 100 : 0}%` }" /></div><small>{{ summary.total ? `Выполнено ${summary.counts.completed} из ${summary.total} этапов` : 'Нет обязательных этапов' }}</small></div></div>
         </section>
       <form v-if="curatorEditing" class="curator-form" @submit.prevent="saveCurator">
         <label :for="`curator-${plan.id}`">ФИО наставника</label>
-        <input ref="mentorInput" :id="`curator-${plan.id}`" v-model="curator" maxlength="256" :disabled="curatorSaveBlocked" />
-        <small v-if="auth.user?.role === 'viewer'">Укажите полное ФИО действующего сотрудника вашего отдела.</small>
-        <div class="form-actions"><button class="btn" :disabled="curatorSubmitBlocked">{{ curatorSaving ? 'Сохранение…' : 'Сохранить наставника' }}</button><button type="button" class="btn secondary" :disabled="curatorSaving" @click="curatorEditing = false">Отмена</button></div>
+        <input ref="mentorInput" :id="`curator-${plan.id}`" v-model="curator" maxlength="256" :disabled="curatorSaving || curatorConflict || (!auth.canEdit() || loading || !!error)" />
+        <div class="form-actions"><button class="btn" :disabled="curatorSaving || curatorConflict || (!auth.canEdit() || loading || !!error)">{{ curatorSaving ? 'Сохранение…' : 'Сохранить наставника' }}</button><button type="button" class="btn secondary" :disabled="curatorSaving" @click="curatorEditing = false">Отмена</button></div>
         <p v-if="curatorError" role="alert" class="error">{{ curatorError }}</p>
         <p v-if="curatorConflict">Ваш ввод сохранён. Закройте форму и откройте её снова для редактирования актуальной версии.</p>
       </form>
         <OnboardingPlanDetails :key="plan.id" :plan="plan" :columns="columns" :today="today" :editable="editable && !loading && !error && !state.dirty && !state.busy" @edit="startEdit" />
-        <section class="head-summary"><strong>Начальник отдела</strong><template v-if="plan.department_head"><p>{{ plan.department_head.position }}</p><p>{{ plan.department_head.short_name }} · Грейд: {{ plan.department_head.grade || '—' }}</p></template><p v-else>{{ plan.department_head_status === 'department_missing' ? 'Отдел не указан' : plan.department_head_status === 'ambiguous' ? 'Найдено несколько начальников отдела' : 'Начальник отдела не найден' }}</p></section>
       </template>
       <p v-if="exportError" role="alert" class="error">{{ exportError }}</p>
 
@@ -169,10 +156,10 @@ onMounted(load)
 .head-summary { flex-shrink: 0; padding: .7rem 1rem; background: var(--bg); border-radius: var(--radius-lg); } .head-summary p { margin: .3rem 0; }
 .plan-content { display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; gap: 1rem; }
 .employee-summary { flex-shrink: 0; } h3 { margin: 0; font-size: 1.5rem; overflow-wrap: anywhere; } .muted { color: var(--muted); margin: .5rem 0 1rem; }
-.facts-grid { display: grid; grid-template-columns: minmax(0,.6fr) minmax(0,1.2fr) minmax(0,1.2fr); gap: 1rem; }
+.facts-grid { display: grid; grid-template-columns: minmax(0,.6fr) minmax(0,1.10fr); gap: 1rem; }
 .fact { min-width: 0; padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg); } .fact span, small { color: var(--muted); font-size: .85rem; } .fact strong { display: block; margin-top: .4rem; overflow-wrap: anywhere; font-weight: 500; } .fact .grade { color: var(--accent); font-size: 1.25rem; }
 .progress-caption { display: flex; justify-content: space-between; gap: .5rem; align-items: center; margin-bottom: .6rem; } .progress-caption strong { margin: 0; font-variant-numeric: tabular-nums; }
-.progress-track { height: 12px; display: flex; border-radius: var(--radius-pill); background: var(--border); overflow: hidden; margin-bottom: .5rem; } .progress-track span { flex-shrink: 0; } .done { background: #1fa66a; } .working { background: #e8b838; } .overdue { background: #dc4545; } .overdue-summary { display: block; color: #b42318; }
+.progress-track { height: 12px; display: flex; border-radius: var(--radius-pill); background: var(--border); overflow: hidden; margin-bottom: .5rem; } .progress-track span { flex-shrink: 0; } .done { background: #1fa66a; } .working { background: #e8b838; }
 .menu-anchor { position: relative; } .action-menu { position: absolute; right: 0; top: calc(100% + .5rem); width: min(300px, calc(100vw - 4rem)); background: var(--surface); padding: .5rem; border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow); display: grid; gap: .3rem; z-index: 10; } .action-menu button { text-align: left; border: 0; } .action-menu hr { width: 100%; border: 0; border-top: 1px solid var(--border); } .action-menu .danger { color: var(--danger); }
 .curator-form { flex-shrink: 0; display: grid; gap: .6rem; max-width: 600px; } .curator-form input { padding: .65rem; border: 1px solid var(--border); border-radius: 8px; width: 100%; } .curator-form p { margin: 0; } .form-actions { display: flex; flex-wrap: wrap; gap: .6rem; } .error { color: var(--danger); flex-shrink: 0; }
 @media (max-width: 640px) { .facts-grid { grid-template-columns: 1fr; } }
