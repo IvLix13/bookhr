@@ -120,11 +120,11 @@ async function submit() {
       Состояние
       <select v-model="form.status">
         <option value="not_delivered">Не вручено</option>
-        <option value="in_hr">Н(ОК)</option>
+        <option value="in_hr">1</option>
         <option value="delivered">Вручено</option>
-        <option value="extra_1">В УУВ</option>
-        <option value="extra_2">В 3 управлении</option>
-        <option value="extra_3">В проекте приказа</option>
+        <option value="extra_1">2</option>
+        <option value="extra_2">3</option>
+        <option value="extra_3">4</option>
       </select>
     </label>
     <label>
