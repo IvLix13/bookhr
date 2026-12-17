@@ -150,8 +150,10 @@ function emitQuery(patch: Partial<TableQueryState>) {
   emit('update:query', patch)
 }
 
-function onRowClick(row: T) {
+function onRowClick(row: T, event: MouseEvent | KeyboardEvent) {
   if (!props.rowClickable) return
+  if (event.target instanceof Element && event.target.closest('button, a, input, select, textarea, [role="button"]')) return
+  if (event instanceof KeyboardEvent) event.preventDefault()
   emit('row-click', row)
 }
 
@@ -193,18 +195,6 @@ function onToggleSort(column: ColumnDef<T>) {
     return
   }
   clientTable.toggleSort(column.key)
-}
-
-function onColumnFilter(key: string, value: string) {
-  localColumnFilters.value = { ...localColumnFilters.value, [key]: value }
-  if (isServer.value) {
-    emitQuery({
-      columnFilters: { ...localColumnFilters.value },
-      page: 1,
-    })
-    return
-  }
-  clientTable.setColumnFilter(key, value)
 }
 
 function onResetFilters() {
@@ -294,9 +284,10 @@ watch(
       >
         <Refresh style="height: 15px;"></Refresh> Сбросить
       </button>
+      <div v-if="$slots['toolbar-actions']" class="toolbar-actions"><slot name="toolbar-actions" /></div>
     </div>
 
-    <div v-if="loading" class="data-table-state">
+    <div v-if="loading && !displayRows.length" class="data-table-state">
       <span class="spinner" aria-hidden="true"></span> Загрузка...
     </div>
     <div v-else-if="showEmpty" class="data-table-state">
@@ -310,7 +301,7 @@ watch(
             <th
               v-for="column in columns"
               :key="column.key"
-              :class="{ sortable: column.sortable !== false }"
+              :class="{ sortable: column.sortable !== false, 'align-right': column.align === 'right' }"
               :aria-sort="column.sortable !== false ? ariaSortValue(column) : undefined"
             >
               <button
@@ -323,19 +314,6 @@ watch(
                 <span class="sort-indicator">{{ sortIndicator(column) }}</span>
               </button>
               <span v-else>{{ column.label }}</span>
-              <!--<input
-                v-if="column.filterable !== false"
-                :value="
-                  isServer
-                    ? (localColumnFilters[column.key] ?? '')
-                    : (clientTable.columnFilters.value[column.key] ?? '')
-                "
-                type="search"
-                class="column-filter"
-                :placeholder="`Фильтр: ${column.label}`"
-                :aria-label="`Фильтр по столбцу ${column.label}`"
-                @input="onColumnFilter(column.key, ($event.target as HTMLInputElement).value)"
-              />-->
             </th>
           </tr>
         </thead>
@@ -352,12 +330,15 @@ watch(
               },
             ]"
             v-bind="rowAttrs?.(row)"
-            @click="onRowClick(row)"
+            :tabindex="rowClickable ? 0 : undefined"
+            @click="onRowClick(row, $event)"
+            @keydown.enter.self="onRowClick(row, $event)"
+            @keydown.space.self="onRowClick(row, $event)"
           >
           <td
               v-for="column in columns"
               :key="column.key"
-              :class="column.cellClass?.(row)"
+              :class="[column.cellClass?.(row), { 'align-right': column.align === 'right', 'cell-emphasis': column.emphasis, 'cell-nowrap': column.nowrap }]"
             >
               <slot
                 :name="`cell-${column.key}`"
@@ -373,11 +354,11 @@ watch(
       </table>
     </div>
 
-    <footer v-if="showPaginator" class="data-table-footer">
-      <div class="data-table-range">
+    <footer v-if="showPaginator || $slots['footer-info']" class="data-table-footer">
+      <div v-if="showPaginator" class="data-table-range">
         {{ rangeStart }}–{{ rangeEnd }} из {{ displayTotal }}
       </div>
-      <div class="data-table-pagination">
+      <div v-if="showPaginator" class="data-table-pagination">
         <button
           type="button"
           class="btn ghost page-btn"
@@ -398,7 +379,7 @@ watch(
           →
         </button>
       </div>
-      <label class="per-page">
+      <label v-if="showPaginator" class="per-page">
         <span>На странице</span>
         <select
           :value="displayPerPage"
@@ -410,6 +391,7 @@ watch(
           </option>
         </select>
       </label>
+      <slot name="footer-info" />
     </footer>
   </div>
 </template>
@@ -417,7 +399,9 @@ watch(
 <style scoped>
 .data-table {
   display: grid;
-  gap: 0.75rem;
+  grid-template-columns: minmax(0,1fr);
+  min-width:0;
+  gap: 16px;
 }
 
 .data-table-toolbar {
@@ -428,7 +412,9 @@ watch(
 }
 
 .data-table-search {
-  flex: 1 1 240px;
+  flex: 0 1 340px;
+  width: min(340px,100%);
+  min-width:0;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 0.65rem 0.9rem;
@@ -440,14 +426,16 @@ watch(
 
 .table-wrap {
   overflow: auto;
-  max-height: min(70vh, 649px);
+  max-height: min(72dvh, 900px);
+  border:1px solid var(--border);
+  border-radius:10px;
 }
 
 .data-table-head {
   position: sticky;
   top: 0;
   z-index: 2;
-  background: var(--surface);
+  background: #F6F1EB;
 }
 
 .data-table-head th {
@@ -568,7 +556,7 @@ watch(
 }
 
 .data-table-row-clickable:hover {
-  background: var(--bg);
+  background: var(--accent-soft);
 }
 
 .data-table-row-highlight {
@@ -576,4 +564,17 @@ watch(
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
+
+.toolbar-actions { margin-left:auto; display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.data-table-grid { min-width:100%; }
+.data-table-row-clickable:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+.data-table-grid th { min-width:90px; }
+.data-table-grid th:has(.th-button) { min-height:44px; }
+.data-table-grid td { height:48px; }
+.data-table-grid .align-right { text-align:right; font-variant-numeric:tabular-nums; }
+.data-table-grid .cell-emphasis { font-weight:600; }
+.data-table-grid .cell-nowrap { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.data-table-grid :deep(.badge) { max-width:100%; }
+@media(max-width:640px) { .toolbar-actions { margin-left:0; width:100%; } .data-table-search { flex:1 1 100%; width:100%; } }
 </style>
+

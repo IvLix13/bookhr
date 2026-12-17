@@ -110,7 +110,9 @@ function eventChipClasses(event: EventItem) {
               class="event-chip"
               :class="eventChipClasses(event)"
             >
-              {{ humanizeDatesInText(event.title) }}
+              <span class="chip-title">{{ humanizeDatesInText(event.title) }}</span>
+              <span v-if="event.employee_name" class="chip-person">{{ event.employee_name }}</span>
+              <span v-if="eventChipClasses(event)['event-chip--overdue']" class="chip-status">Просрочено</span>
           </div>
           </TransitionGroup>
           <span v-if="cell.events.length > 3" class="more">+{{ cell.events.length - 3 }}</span>
@@ -122,134 +124,28 @@ function eventChipClasses(event: EventItem) {
 </template>
 
 <style scoped>
-.calendar {
-  padding: 1rem;
-  padding-top: 2rem;
-}
 
-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 1rem;
-}
+.calendar { padding:16px; overflow:auto; height:100%; }
+header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+header h2 { margin:0; font-size:26px; line-height:32px; text-align:center; }
+.weekdays,.grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; min-width:770px; }
+.weekdays { margin-bottom:8px; }
+.weekdays span { text-align:center; color:var(--muted); font-weight:600; }
+.day { min-width:0; min-height:116px; }
+.day.muted { background:#F9F5F1; border-radius:10px; }
+.day-button { width:100%; height:100%; min-height:116px; border:1px solid var(--border); border-radius:10px; padding:7px; background:white; text-align:left; display:flex; flex-direction:column; gap:5px; transition:border-color var(--transition),background var(--transition); }
+.day-button:hover,.day-button.selected { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+.day-button.today { background:var(--day-selected); color:white; }
+.day-number { font-size:18px; font-weight:600; line-height:24px; color:var(--text); }
+.day-button.today .day-number { color:white; font-size:20px; font-weight:700; }
+.events { display:grid; gap:4px; width:100%; min-width:0; }
+.event-chip { display:grid; gap:1px; font-size:13px; line-height:16px; padding:4px 5px; border-radius:6px; background:var(--accent-soft); color:var(--accent); min-width:0; }
+.chip-title,.chip-person { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.chip-title { font-weight:600; }
+.chip-person,.chip-status { font-size:12px; }
+.event-chip--past { background:#EEE; color:var(--muted); }
+.event-chip--overdue { background:#FBE9E6; color:var(--danger); }
+.more { font-size:12px; font-weight:600; color:var(--muted); }
+.today .more { color:white; }
 
-header h2 {
-  margin: 0;
-  text-transform: none;
-}
-
-.year-abbr {
-  text-transform: none;
-}
-
-.weekdays,
-.grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 0.5rem;
-  margin-bottom: 10px;
-}
-
-.weekdays span {
-  text-align: center;
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-
-.day {
-  min-height: 110px;
-}
-
-.day.muted {
-  opacity: 0.35;
-}
-
-.day-button {
-  width: 100%;
-  min-height: 110px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: 0.45rem;
-  background: #fcfdff;
-  text-align: left;
-  transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition);
-  display: flex;
-  justify-content: flex-start;
-}
-
-.day-button:hover,
-.day-button.selected {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow);
-  border-color: var(--accent);
-}
-
-.day-button:active {
-  transform: translateY(0) scale(0.98);
-}
-
-.event-chip {
-  transition: transform var(--transition);
-}
-
-.day-button:hover .event-chip {
-  transform: translateX(2px);
-}
-
-.day-button.selected {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-
-.day-button.today .day-number {
-  color: var(--accent);
-  font-weight: 700;
-}
-
-.day-number {
-  font-size: 0.85rem;
-  color: var(--muted);
-  margin-bottom: 0.35rem;
-  margin-left: 5px;
-}
-
-.events {
-  display: grid;
-  gap: 0.25rem;
-  align-content: start;
-  
-}
-.event-chip {
-  font-size: 0.72rem;
-  padding: 0.25rem 0.35rem;
-  border-radius: var(--radius-sm);
-  background: var(--accent-soft);
-  color: var(--accent);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  height: fit-content;
-  margin-left: 10px;
-
-}
-
-.event-chip--past {
-  background: #eef1f4;
-  color: var(--muted);
-  opacity: 0.62;
-}
-
-.event-chip--overdue {
-  background: #fdecec;
-  color: #b42318;
-  font-weight: 600;
-}
-
-.more {
-  display: inline-block;
-  margin-top: 0.25rem;
-  font-size: 0.72rem;
-  color: var(--muted);
-}
 </style>

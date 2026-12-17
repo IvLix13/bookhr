@@ -183,7 +183,7 @@ describe('EventsView event modal', () => {
 
   it('shows create button for editors and opens create query', async () => {
     const wrapper = await mountView('hr')
-    const button = wrapper.get('header .btn')
+    const button = wrapper.get('.data-table-toolbar .btn')
     expect(button.text()).toBe('Создать мероприятие')
     await button.trigger('click')
     expect(replace).toHaveBeenCalledWith({
@@ -193,7 +193,7 @@ describe('EventsView event modal', () => {
 
   it('hides create button for viewers', async () => {
     const wrapper = await mountView('viewer')
-    expect(wrapper.find('header .btn').exists()).toBe(false)
+    expect(wrapper.find('.data-table-toolbar .btn').exists()).toBe(false)
   })
 
   it('requests planned-nearest sort by default', async () => {
@@ -215,3 +215,4 @@ describe('EventsView event modal', () => {
     expect(document.body.textContent).toContain('Название')
   })
 })
+

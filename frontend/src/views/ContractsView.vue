@@ -11,7 +11,6 @@ import type { ColumnDef } from '@/composables/useDataTable'
 import type { ContractRow, Paginated, TableQueryState } from '@/types'
 import { useAuthStore } from '@/stores/auth'
 import { formatLocalDate, formatShortDate } from '@/utils/dates'
-import { MODULE_LABELS } from '@/utils/labels'
 import { getContractReportDisplayMeta } from '@/utils/statuses'
 
 const auth = useAuthStore()
@@ -27,27 +26,27 @@ const table = useServerTable<ContractRow>({
 const todayIso = formatLocalDate(new Date())
 
 const columns: ColumnDef<ContractRow>[] = [
-  { key: 'full_name', label: 'ФИО' },
+  { key: 'full_name', label: 'ФИО', emphasis: true },
   {
     key: 'term_years',
-    label: 'Срок (лет)',
+    label: 'Срок (лет)', align: 'right',
     getValue: (row) => row.term_years,
     format: (value) => (value ? `${value} г.` : '—'),
   },
   {
     key: 'end_date',
-    label: 'Окончание',
+    label: 'Окончание', nowrap: true,
     getValue: (row) => row.end_date,
     format: (value) => formatShortDate(value as string | null),
   },
   {
     key: 'days_left',
-    label: 'Осталось дней',
+    label: 'Осталось дней', align: 'right',
     getValue: (row) => row.days_left,
   },
   {
     key: 'report_date',
-    label: 'Дата рапорта',
+    label: 'Дата рапорта', nowrap: true,
     sortable: false,
     getValue: (row) => reportDate(row),
     format: (value) => formatShortDate(value as string | null),
@@ -128,7 +127,7 @@ async function handleSaved() {
 
 <template>
   <section class="card page">
-    <header><h2 style="padding: 0%; margin-top: 0.5rem; margin-bottom: 1.2rem;">{{ MODULE_LABELS.contracts }}</h2></header>
+    
 
     <PageState
       :loading="table.loading.value"
@@ -270,3 +269,4 @@ async function handleSaved() {
   margin: 0;
 }
 </style>
+

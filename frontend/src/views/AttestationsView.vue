@@ -28,16 +28,16 @@ const table = useServerTable<AttestationRow>({
 })
 
 const columns: ColumnDef<AttestationRow>[] = [
-  { key: 'full_name', label: 'ФИО сотрудника' },
+  { key: 'full_name', label: 'ФИО сотрудника', emphasis: true },
   {
     key: 'attestation_preparation_date',
-    label: 'Дата подготовки документов',
+    label: 'Дата подготовки документов', nowrap: true,
     getValue: (row) => row.attestation_preparation_date,
     format: (value) => formatShortDate(value as string | null),
   },
   {
     key: 'attestation_date',
-    label: 'Дата проведения',
+    label: 'Дата проведения', nowrap: true,
     getValue: (row) => row.attestation_date,
     format: (value) => formatShortDate(value as string | null),
   },
@@ -109,7 +109,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
   <section class="card page">
     <header class="page-header">
       <div>
-        <h2 style="margin-bottom: 0.7rem;">Аттестация</h2>
+        
         <p class="hint">{{ pageHint }}</p>
       </div>
     </header>
@@ -273,3 +273,4 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
   margin: 0.75rem 0 0;
 }
 </style>
+

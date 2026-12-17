@@ -101,6 +101,10 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
     if (token) setCsrfToken(token)
   }
 
+  if (typeof window !== 'undefined' && options.method && ['POST', 'PATCH', 'PUT', 'DELETE'].includes(options.method.toUpperCase()) &&
+      /^\/api\/(events|employees|contracts|grades|grade-catalog|tenure|rewards|passports|attestations|import)(?:\/|$)/.test(url)) {
+    window.dispatchEvent(new Event('bookhr:records-changed'))
+  }
   return payload.data as T
 }
 
@@ -476,3 +480,4 @@ export const api = {
     triggerDownload(blob, filename)
   },
 }
+

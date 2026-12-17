@@ -72,17 +72,17 @@ const createOpen = computed(() => auth.canEdit() && route.query.create === '1')
 const createInitialDate = formatLocalDate(new Date())
 
 const columns: ColumnDef<EventItem>[] = [
-  { key: 'title', label: 'Название' },
+  { key: 'title', label: 'Название', emphasis: true },
   {
     key: 'event_date',
-    label: 'Дата',
+    label: 'Дата', nowrap: true,
     sortKey: 'planned_nearest',
     getValue: (row) => row.event_date,
     format: (value) => formatShortDate(value as string | null),
   },
   {
     key: 'employee_name',
-    label: 'Сотрудник',
+    label: 'Сотрудник', emphasis: true,
     getValue: (row) => row.employee_name ?? '—',
   },
   {
@@ -194,17 +194,7 @@ async function onCreated() {
 
 <template>
   <section class="card page">
-    <header class="page-header">
-      <h2>Мероприятия</h2>
-      <button
-        v-if="auth.canEdit()"
-        class="btn"
-        type="button"
-        @click="openCreate"
-      >
-        {{ MODULE_LABELS.eventCreate }}
-      </button>
-    </header>
+    
     <PageState
       :loading="table.loading.value"
       :refreshing="table.refreshing.value"
@@ -233,6 +223,16 @@ async function onCreated() {
         @update:query="onQueryUpdate"
         @row-click="onRowClick"
       >
+      <template #toolbar-actions>
+        <button
+        v-if="auth.canEdit()"
+        class="btn"
+        type="button"
+        @click="openCreate"
+      >
+        {{ MODULE_LABELS.eventCreate }}
+      </button>
+      </template>
         <template #cell-status="{ row }">
           <StatusBadge
             :label="getEventStatusMeta(resolveEventStatus(row.status, row.effective_status)).label"
@@ -338,3 +338,4 @@ async function onCreated() {
   margin: 0;
 }
 </style>
+

@@ -40,7 +40,7 @@ describe('GradeCatalogView', () => {
           RouterLink: { template: '<a><slot /></a>' },
           DataTable: {
             props: ['rows'],
-            template: '<div class="table-stub">{{ rows.length }} rows</div>',
+            template: '<div class="table-stub"><slot name="toolbar-actions" />{{ rows.length }} rows</div>',
           },
           ConfirmDialog: true,
         },
@@ -48,7 +48,6 @@ describe('GradeCatalogView', () => {
     })
 
     await flushPromises()
-    expect(wrapper.text()).toContain('Справочник грейдов')
     expect(wrapper.text()).toContain('Мин. лет до следующего грейда')
     expect(wrapper.text()).toContain('2 rows')
     expect(wrapper.text()).toContain('К грейдам')
@@ -90,3 +89,4 @@ describe('GradeCatalogView', () => {
     expect(deleteGradeCatalog).not.toHaveBeenCalled()
   })
 })
+

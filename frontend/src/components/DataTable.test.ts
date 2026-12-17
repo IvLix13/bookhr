@@ -82,3 +82,16 @@ describe('DataTable row-click', () => {
     })
   })
 })
+
+
+it('supports keyboard row opening and isolates nested actions', async () => {
+  const wrapper = mount(DataTable<Row>, {
+    props: { columns, rows: [{ id: 1, name: 'Alpha' }], rowKey: 'id', rowClickable: true },
+    slots: { 'toolbar-actions': '<button type="button">Добавить</button>', 'cell-name': '<button type="button">Действие</button>' },
+  })
+  expect(wrapper.get('.toolbar-actions').text()).toBe('Добавить')
+  await wrapper.get('td button').trigger('click')
+  expect(wrapper.emitted('row-click')).toBeUndefined()
+  await wrapper.get('.data-table-row').trigger('keydown', { key: 'Enter' })
+  expect(wrapper.emitted('row-click')).toHaveLength(1)
+})

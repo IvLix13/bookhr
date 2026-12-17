@@ -70,7 +70,7 @@ onUnmounted(() => clearInterval(dayTimer))
 
 <template>
   <section class="card onboarding-page">
-    <header><h2>План работы ввода в должность</h2></header>
+    
     <div class="toolbar">
       <form @submit.prevent="search"><input v-model="query" aria-label="Поиск планов" placeholder="ФИО (от 2 символов)" /><button class="btn" :disabled="loading" style="display: flex; align-items: center; gap: 5px;"><Search></Search> Найти</button></form>
       <button class="btn secondary" :disabled="departmentMissing" @click="router.push({ name: 'onboarding-create' })">+ Создать план</button>
@@ -103,3 +103,4 @@ header h2 { margin: 0; } header p { color: var(--muted); margin: .4rem 0 0; }
 .error { color: var(--danger); }
 @media (max-width: 640px) { .onboarding-page { padding: .8rem; } .toolbar form { width: 100%; } .toolbar input { flex: 1; width: 120px; } }
 </style>
+

@@ -164,7 +164,7 @@ const eventsTypeChart = computed(() => {
       data: entries.map(([key]) => labelEventType(key)),
     },
     yAxis: { type: 'value', minInterval: 1 },
-    series: [{ type: 'bar', data: entries.map(([, value]) => value), itemStyle: { color: '#2f6fed' } }],
+    series: [{ type: 'bar', data: entries.map(([, value]) => value), itemStyle: { color: '#87451F' } }],
   }
 })
 
@@ -223,7 +223,7 @@ const tenureChart = computed(() => {
   <section class="stats-page">
     <header class="card page-header">
       <div>
-        <h2>Статистика</h2>
+        
         <p>Операционные показатели по кадровым модулям</p>
       </div>
       <form v-if="activeTab === 'automatic'" class="period-form" @submit.prevent="loadStats">
@@ -460,7 +460,7 @@ const tenureChart = computed(() => {
 
 .stats-tab.active {
   background: var(--primary);
-  color: #2f6fed;
+  color: var(--accent);
 }
 
 .period-form {
@@ -604,3 +604,4 @@ const tenureChart = computed(() => {
   }
 }
 </style>
+

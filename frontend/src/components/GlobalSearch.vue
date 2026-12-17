@@ -222,6 +222,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 0.75rem;
   min-width: 100px;
+  min-height:40px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 0.55rem 0.85rem;
@@ -235,10 +236,10 @@ onUnmounted(() => {
 }
 
 .search-trigger:hover{
-  color: #2f6fed;
-  border: #2f6fed 1px solid;
-  background-color: #e8efff;
-  transform: translateY(-1px);
+  color: var(--accent);
+  border: var(--accent) 1px solid;
+  background-color: var(--accent-soft);
+  transform: none;
 }
 
 .search-trigger-label {
@@ -339,3 +340,4 @@ onUnmounted(() => {
   white-space: nowrap;
 }
 </style>
+

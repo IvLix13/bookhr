@@ -123,19 +123,19 @@ describe('RewardsView', () => {
 
   it('shows add button for hr and hides form until clicked', async () => {
     const wrapper = await mountView('hr')
-    expect(wrapper.get('header').text()).toContain('Добавить новое поощрение')
+    expect(wrapper.get('.data-table-toolbar').text()).toContain('Добавить новое поощрение')
     expect(wrapper.find('form').exists()).toBe(false)
   })
 
   it('shows statistics for viewer and hides adding', async () => {
     const wrapper = await mountView('viewer')
-    expect(wrapper.get('header').text()).toContain('Статистика')
-    expect(wrapper.get('header').text()).not.toContain('Добавить новое поощрение')
+    expect(wrapper.get('.data-table-toolbar').text()).toContain('Статистика')
+    expect(wrapper.get('.data-table-toolbar').text()).not.toContain('Добавить новое поощрение')
   })
 
   it('opens create modal on add button click', async () => {
     const wrapper = await mountView('hr')
-    await wrapper.findAll('header button').find(button => button.text() === 'Добавить новое поощрение')!.trigger('click')
+    await wrapper.findAll('.data-table-toolbar button').find(button => button.text().includes('Добавить новое поощрение'))!.trigger('click')
     await flushPromises()
     expect(document.body.textContent).toContain('Новое поощрение')
     expect(document.body.textContent).toContain('Вид поощрения')
@@ -278,3 +278,4 @@ describe('RewardsView', () => {
     expect((wrapper.get('.export-modal select').element as HTMLSelectElement).value).toBe('')
   })
 })
+

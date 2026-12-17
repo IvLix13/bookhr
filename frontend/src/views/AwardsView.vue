@@ -7,7 +7,6 @@ import { api } from '@/api/client'
 import { useServerTable } from '@/composables/useServerTable'
 import type { ColumnDef } from '@/composables/useDataTable'
 import type { Paginated, TableQueryState, TenureRow } from '@/types'
-import { MODULE_LABELS } from '@/utils/labels'
 import { formatShortDate } from '@/utils/dates'
 import { useAuthStore } from '@/stores/auth'
 import Edit from '@/components/icons/Edit.vue'
@@ -67,10 +66,10 @@ function makeAwardColumn(years: AwardYears, label: string): ColumnDef<TenureRow>
 }
 
 const columns: ColumnDef<TenureRow>[] = [
-  { key: 'full_name', label: 'ФИО' },
+  { key: 'full_name', label: 'ФИО', emphasis: true },
   {
     key: 'tenure_years',
-    label: 'Выслуга (всего)',
+    label: 'Выслуга (всего)', align: 'right',
     getValue: (row) => row.tenure_years,
     format: (value) => `${value} лет`,
   },
@@ -105,7 +104,7 @@ async function handleSaved() {
 
 <template>
   <section class="card page" style="padding-top: 1.7rem;">
-    <header><h2>{{ MODULE_LABELS.awards }}</h2></header>
+    
 
     <TenureAwardEditForm
       v-if="auth.canEdit() && editing"
@@ -199,3 +198,4 @@ header h2 {
   line-height: 1;
 }
 </style>
+

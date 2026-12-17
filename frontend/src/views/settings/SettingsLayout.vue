@@ -25,9 +25,7 @@ const activeTab = computed(() => route.name as SettingsTab | undefined)
 
 <template>
   <section class="card page">
-    <header class="page-header">
-      <h2>{{ MODULE_LABELS.settings }}</h2>
-    </header>
+    
 
     <div v-if="tabs.length > 1" class="tabs" role="tablist" aria-label="Разделы настроек">
       <RouterLink
@@ -92,3 +90,4 @@ const activeTab = computed(() => route.name as SettingsTab | undefined)
   color: var(--accent);
 }
 </style>
+

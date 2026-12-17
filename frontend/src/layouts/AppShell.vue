@@ -1,19 +1,86 @@
 <script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import GlobalSearch from '@/components/GlobalSearch.vue'
 import Sidebar from '@/components/Sidebar.vue'
+import AttentionPanel from '@/components/AttentionPanel.vue'
 import ToastViewport from '@/components/ToastViewport.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
 import { storeToRefs } from 'pinia'
-import { useRouter } from 'vue-router'
-import Logotype from '@/components/icons/Logotype.vue'
+import { useRoute, useRouter } from 'vue-router'
+import { isSidebarNavItemActive, sidebarNavItems } from '@/config/sidebarNav'
+import { MODULE_LABELS } from '@/utils/labels'
 import Exit from '@/components/icons/Exit.vue'
 
 const auth = useAuthStore()
 const ui = useUiStore()
 const router = useRouter()
+const route = useRoute()
 const { sidebarExpanded } = storeToRefs(ui)
+const compact = ref(false)
+const attentionOpen = ref(false)
+const attentionTotal = ref<number | null>(null)
+const eventOpen = ref(false)
+const panel = ref<InstanceType<typeof AttentionPanel> | null>(null)
+const bell = ref<HTMLButtonElement | null>(null)
+const attentionRoot = ref<HTMLElement | null>(null)
+const expanded = computed(() => sidebarExpanded.value && !compact.value)
+const title = computed(() => {
+  if (route.name === 'import-employees' || route.name === 'import-rewards') return 'Импорт из Excel'
+  if (route.name === 'personal-document-errors') return 'Недостатки в личном деле'
+  if (route.name === 'grade-catalog') return MODULE_LABELS.gradeCatalog
+  if (route.name === 'onboarding-create') return 'Создание плана'
+  if (route.name === 'onboarding') return 'План работы ввода в должность'
+  const item = sidebarNavItems.find(item => isSidebarNavItemActive(item, route))
+  return item ? MODULE_LABELS[item.labelKey] : 'BookHR'
+})
+const userName = computed(() => auth.user?.full_name || auth.user?.username || '')
+const initials = computed(() => userName.value.trim().split(/\s+/).slice(0,2).map(part => part[0]?.toUpperCase()).join(''))
+const bellLabel = computed(() => attentionTotal.value == null ? 'Требует внимания — количество недоступно' : `Требует внимания: ${attentionTotal.value}`)
 
+function adjustLayout() { compact.value = window.innerWidth < 760 }
+function toggleSidebar() {
+  if (compact.value) { compact.value = false; if (!sidebarExpanded.value) ui.toggleSidebar() }
+  else ui.toggleSidebar()
+}
+function recordsChanged() {
+  // Calendar and the attention modal already refresh via their changed events.
+  if (route.name !== 'calendar' && !eventOpen.value) void panel.value?.reload()
+}
+function closeAttention(restoreFocus = false) {
+  attentionOpen.value = false
+  if (restoreFocus) bell.value?.focus()
+}
+function toggleAttention() {
+  if (attentionOpen.value) closeAttention()
+  else { attentionOpen.value = true; if (attentionTotal.value == null && !panel.value?.isBusy()) void panel.value?.reload() }
+}
+function outside(event: PointerEvent) {
+  if (attentionOpen.value && !eventOpen.value && !attentionRoot.value?.contains(event.target as Node)) closeAttention()
+}
+function keyboard(event: KeyboardEvent) {
+  if (event.key === 'Escape' && attentionOpen.value && !eventOpen.value) {
+    closeAttention(true)
+    event.preventDefault()
+  }
+}
+function onAttentionChanged() { ui.refreshCalendar() }
+watch(() => ui.attentionRevision, () => { void panel.value?.reload() })
+watch(() => route.name, () => { closeAttention(); void panel.value?.reload() })
+watch(() => auth.user?.id, () => { attentionTotal.value = null; closeAttention(); eventOpen.value = false })
+onMounted(() => {
+  adjustLayout()
+  window.addEventListener('resize', adjustLayout)
+  window.addEventListener('bookhr:records-changed', recordsChanged)
+  document.addEventListener('pointerdown', outside)
+  document.addEventListener('keydown', keyboard)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', adjustLayout)
+  window.removeEventListener('bookhr:records-changed', recordsChanged)
+  document.removeEventListener('pointerdown', outside)
+  document.removeEventListener('keydown', keyboard)
+})
 async function onLogout() {
   await auth.logout()
   await router.push({ name: 'login' })
@@ -21,31 +88,37 @@ async function onLogout() {
 </script>
 
 <template>
-  <div class="shell" :class="{ 'sidebar-expanded': sidebarExpanded }">
+  <div class="shell" :class="{ 'sidebar-expanded': expanded }">
     <a class="skip-link" href="#main-content">Перейти к содержимому</a>
-    <Sidebar :expanded="sidebarExpanded" @toggle="ui.toggleSidebar()" />
+    <Sidebar :expanded="expanded" @toggle="toggleSidebar" />
     <main id="main-content">
       <header class="topbar">
-        <div style="display: flex; align-items: center;">
-          <Logotype style="color: black; margin-right: 10px; height: 2rem; width: 2rem;"></Logotype>
-          <h1>Учет кадровых событий</h1>
-        </div>
+        <h1>{{ title }}</h1>
         <div class="topbar-actions">
           <GlobalSearch />
-          <div class="user-block">
-            <span>{{ auth.user?.full_name }}</span>
-            <button class="btn ghost" style="display: flex; gap: 10px; font-weight: 600;" type="button" @click="onLogout">
-            Выйти
-              <Exit></Exit>
-              
+          <div ref="attentionRoot" class="attention-root">
+            <button ref="bell" type="button" class="bell" :aria-label="bellLabel" :title="bellLabel" :aria-expanded="attentionOpen" aria-controls="header-attention" @click="toggleAttention">
+              <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+              <span v-if="attentionTotal != null && attentionTotal > 0" class="bell-count">{{ attentionTotal > 99 ? '99+' : attentionTotal }}</span>
+              <span v-else-if="attentionTotal == null" class="bell-unknown">?</span>
             </button>
+            <div v-show="attentionOpen" id="header-attention" class="attention-popover card">
+              <AttentionPanel v-if="auth.user" :key="auth.user.id" ref="panel" @total="attentionTotal = $event" @event-open="eventOpen = $event" @changed="onAttentionChanged" />
+            </div>
           </div>
+          <details class="user-block">
+            <summary :title="userName">
+              <span class="avatar" aria-hidden="true">{{ initials }}</span>
+              <span class="profile-name">{{ userName }}</span><span aria-hidden="true" class="chevron">⌄</span>
+            </summary>
+            <div class="profile-menu card">
+              <button class="btn ghost" type="button" @click="onLogout">Выйти <Exit /></button>
+            </div>
+          </details>
         </div>
       </header>
       <RouterView v-slot="{ Component }">
-        <Transition name="fade" mode="out-in">
-          <component :is="Component" />
-        </Transition>
+        <Transition name="fade" mode="out-in"><component :is="Component" /></Transition>
       </RouterView>
     </main>
     <ToastViewport />
@@ -53,69 +126,29 @@ async function onLogout() {
 </template>
 
 <style scoped>
-.shell {
-  --sidebar-width: 84px;
-  min-height: 100vh;
-  display: grid;
-  grid-template-columns: var(--sidebar-width) 1fr;
-  gap: 1rem;
-  padding: 1rem;
-  transition: grid-template-columns var(--transition);
-}
-
-.shell.sidebar-expanded {
-  --sidebar-width: 240px;
-}
-
-main {
-  min-width: 0;
-}
-
-.skip-link {
-  position: absolute;
-  left: -9999px;
-  top: 0;
-  background: var(--surface);
-  color: var(--text);
-  padding: 0.5rem 0.75rem;
-  border-radius: var(--radius-sm);
-  z-index: 3000;
-}
-
-.skip-link:focus {
-  left: 1rem;
-  top: 1rem;
-}
-
-.topbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
-
-.topbar h1 {
-  margin: 0;
-  font-size: 1.5rem;
-}
-
-.topbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.user-block {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-@media (max-width: 900px) {
-  .topbar { flex-direction: column; align-items: stretch; }
-  .topbar-actions { flex-wrap: wrap; gap: .65rem; }
-  .user-block { flex-wrap: wrap; overflow-wrap: anywhere; }
-  .topbar-actions :deep(.global-search) { max-width: 100%; }
-  .topbar-actions :deep(.search-trigger) { min-width: 0; max-width: 100%; }
-}
+.shell { --sidebar-width:84px; min-height:100dvh; display:grid; grid-template-columns:var(--sidebar-width) minmax(0,1fr); transition:grid-template-columns var(--transition); }
+.shell.sidebar-expanded { --sidebar-width:240px; }
+main { min-width:0; padding:16px; container-type:inline-size; }
+.skip-link { position:absolute; left:-9999px; top:0; background:var(--surface); color:var(--text); padding:8px 12px; border-radius:8px; z-index:3000; }
+.skip-link:focus { left:16px; top:16px; }
+.topbar { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:16px; min-height:52px; }
+.topbar h1 { margin:0; font-size:36px; line-height:44px; letter-spacing:-.8px; overflow-wrap:anywhere; }
+.topbar-actions { display:flex; align-items:center; gap:12px; flex-shrink:0; }
+.attention-root,.user-block { position:relative; }
+.bell { position:relative; display:grid; place-items:center; width:44px; height:44px; background:white; border:1px solid var(--border); border-radius:10px; color:var(--text); }
+.bell:hover,.bell[aria-expanded=true] { background:var(--accent-soft); color:var(--accent); }
+.bell-count,.bell-unknown { position:absolute; top:-6px; right:-6px; background:var(--danger); color:white; min-width:20px; height:20px; border-radius:10px; padding:0 4px; font-size:11px; font-weight:700; display:grid; place-items:center; border:1px solid white; }
+.bell-unknown { background:var(--muted); }
+.attention-popover { position:absolute; right:0; top:54px; width:min(460px,calc(100vw - 24px)); z-index:1000; max-height:calc(100dvh - 100px); overflow:auto; }
+.attention-popover :deep(.attention) { border:0; box-shadow:none; }
+.user-block summary { display:flex; align-items:center; gap:9px; cursor:pointer; list-style:none; }
+.user-block summary::-webkit-details-marker { display:none; }
+.avatar { border-radius:50%; width:42px; height:42px; background:var(--nav-active); color:var(--text); font-weight:700; display:grid; place-items:center; }
+.profile-name { font-weight:600; max-width:170px; overflow-wrap:anywhere; }
+.chevron { color:var(--muted); }
+.profile-menu { position:absolute; top:54px; right:0; z-index:1001; padding:8px; }
+.profile-menu .btn { display:flex; align-items:center; gap:12px; }
+@media(max-width:1250px) { .topbar h1 { font-size:28px; line-height:36px; } .profile-name { display:none; } }
+@media(max-width:1000px) { .topbar { flex-wrap:wrap; } .topbar-actions { flex-wrap:wrap; gap:8px; } .attention-popover { position:fixed; top:112px; right:12px; max-height:calc(100dvh - 124px); } }
+@media(max-width:760px) { main { padding:12px; } .shell { --sidebar-width:64px; } .shell.sidebar-expanded { --sidebar-width: min(240px, 45vw); } .topbar-actions { width:100%; } .topbar-actions :deep(.search-trigger) { min-width:0; padding:8px; } .topbar-actions :deep(.search-trigger kbd), .topbar-actions :deep(.search-trigger-label) { display:none; } .attention-popover { position:fixed; top:112px; right:12px; max-height:calc(100dvh - 124px); } }
 </style>

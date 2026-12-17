@@ -25,7 +25,7 @@ const table = useServerTable<GradeRow>({
 })
 
 const columns: ColumnDef<GradeRow>[] = [
-  { key: 'full_name', label: 'ФИО' },
+  { key: 'full_name', label: 'ФИО', emphasis: true },
   {
     key: 'grade',
     label: 'Текущий грейд',
@@ -33,7 +33,7 @@ const columns: ColumnDef<GradeRow>[] = [
   },
   {
     key: 'grade_date',
-    label: 'Дата назначения',
+    label: 'Дата назначения', nowrap: true,
     getValue: (row) => row.grade_date,
     format: (value) => formatShortDate(value as string | null),
   },
@@ -48,14 +48,14 @@ const columns: ColumnDef<GradeRow>[] = [
   },
   {
     key: 'eligible_date',
-    label: 'Дата доступности',
+    label: 'Дата доступности', nowrap: true,
     sortKey: 'eligible_date_nearest',
     getValue: (row) => row.eligible_date,
     format: (value) => formatShortDate(value as string | null),
   },
   {
     key: 'days_left',
-    label: 'Осталось дней',
+    label: 'Осталось дней', align: 'right',
     getValue: (row) => row.days_left,
     format: (value) => (value == null ? '—' : String(value)),
   },
@@ -100,16 +100,7 @@ async function handleSaved() {
 
 <template>
   <section class="card page" style="padding-bottom: 0.9rem;">
-    <header class="page-header">
-      <div>
-        <h2>Грейды</h2>
-        <p class="hint">{{ pageHint }}</p>
-      </div>
-      <RouterLink class="btn ghost" style="gap: 5px; display: flex; align-content: center; align-items: center;" to="/grade-catalog">
-        <Info style="height: 20px;"></Info>
-        {{ MODULE_LABELS.gradeCatalog }}
-      </RouterLink>
-    </header>
+    <p class="hint">{{ pageHint }}</p>
 
     <PageState
       :loading="table.loading.value"
@@ -139,6 +130,12 @@ async function handleSaved() {
         @update:query="onQueryUpdate"
         @row-click="startAssign"
       >
+      <template #toolbar-actions>
+        <RouterLink class="btn ghost" style="gap: 5px; display: flex; align-content: center; align-items: center;" to="/grade-catalog">
+        <Info style="height: 20px;"></Info>
+        {{ MODULE_LABELS.gradeCatalog }}
+      </RouterLink>
+      </template>
         <template #cell-eligible_date="{ row, display }">
           <span v-if="!row.eligible_date">—</span>
           <span v-else class="eligible-cell">
@@ -248,3 +245,4 @@ async function handleSaved() {
   color: var(--muted);
 }
 </style>
+

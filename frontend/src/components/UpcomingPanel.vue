@@ -44,7 +44,7 @@ function onEventChanged() {
       <li v-for="event in events" :key="event.id">
         <button type="button" class="item" @click="openEvent(event.id)">
           <div>
-            <p style="font-weight: 500; color: black;">{{ event.title }}</p>
+            <p class="event-title">{{ event.title }}</p>
             <p>{{ event.employee_name ?? 'Без сотрудника' }}</p>
           </div>
           <div class="meta">
@@ -65,64 +65,16 @@ function onEventChanged() {
 </template>
 
 <style scoped>
-.upcoming {
-  padding: 1rem 1.2rem;
-}
 
-.upcoming.embedded {
-  padding: 0;
-}
+.upcoming { background:var(--agenda-bg); border:0; color:white; padding:20px; display:flex; flex-direction:column; min-width:0; }
+header h3 { margin:0 0 12px; font-size:20px; }
+.list { list-style:none; margin:0; padding:0; display:grid; gap:8px; max-height:525px; overflow:auto; }
+.item { width:100%; display:grid; gap:8px; text-align:left; color:inherit; background:#303234; border:1px solid #434547; border-radius:10px; padding:12px; }
+.item:hover { background:#40403E; }
+.item:focus-visible { outline-color:#F2C194; }
+.item p,.empty { margin:0; color:var(--on-dark-muted); font-size:13px; }
+.item .event-title { font-size:14px; color:white; font-weight:600; }
+.meta { display:flex; gap:8px; flex-wrap:wrap; justify-content:space-between; align-items:center; color:var(--on-dark-muted); }
+.meta .badge { color:#F7D9BE; background:#514337; }
 
-header h3 {
-  margin: 0 0 0.8rem;
-}
-
-.list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 0.75rem;
-}
-
-.item {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  width: 100%;
-  padding: 0.75rem 0.5rem;
-  border: none;
-  border-bottom: 1px solid var(--border);
-  border-radius: 10px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background var(--transition);
-}
-
-.item:hover {
-  background: var(--accent-soft);
-}
-
-.item:last-child {
-  border-bottom: none;
-}
-
-.item p,
-.empty {
-  margin: 0.2rem 0 0;
-  color: var(--muted);
-  font-size: 0.92rem;
-}
-
-.meta {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.35rem;
-  white-space: nowrap;
-}
 </style>
