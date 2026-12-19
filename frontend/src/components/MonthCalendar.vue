@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { EventItem } from '@/types'
-import { formatDisplayDate, formatLocalDate, formatMonthYearLabel, humanizeDatesInText } from '@/utils/dates'
+import { calendarEventSummary } from '@/utils/calendarEvent'
+import { formatDisplayDate, formatLocalDate, formatMonthYearLabel } from '@/utils/dates'
 import { getEventStatusMeta, resolveEventStatus } from '@/utils/statuses'
 
 const props = defineProps<{
@@ -21,40 +22,16 @@ const monthLabel = computed(() => formatMonthYearLabel(props.month))
 const monthNameYear = computed(() => monthLabel.value.replace(/\sг\.$/, ''))
 const visibleLimit = 3
 
-// Colours follow the event type even when the title has been edited manually.
-const calendarTypes: Record<string, { label: string; tone: 'cream' | 'gray' | 'rose' }> = {
-  grade: { label: 'Грейд', tone: 'cream' },
-  award: { label: 'Поощрение', tone: 'cream' },
-  contract: { label: 'Договор', tone: 'gray' },
-  contract_signing: { label: 'Договор', tone: 'gray' },
-  passport: { label: 'Паспорт', tone: 'gray' },
-  report: { label: 'Рапорт', tone: 'rose' },
-  attestation: { label: 'Аттестация', tone: 'rose' },
-  attestation_preparation: { label: 'Док. аттест.', tone: 'cream' },
-}
-
-function compactName(name: string) {
-  const [surname, ...names] = name.split(/\s+/)
-  if (names.length === 0 || names.length > 2 || names.some(part => part.includes('.'))) return name
-  return [surname, ...names.map(part => part.charAt(0).toUpperCase() + '.')].join(' ')
-}
-
 function eventPreview(event: EventItem) {
   const status = resolveEventStatus(event.status, event.effective_status)
-  const name = event.employee_name?.trim() || ''
-  const title = humanizeDatesInText(event.title)
-  const automatic = event.source === 'rule' || event.source === 'rule_engine'
-  const type = calendarTypes[event.event_type]
-  const label = event.grade_event_kind === 'preparation' ? 'Подг. грейда' : type?.label
+  const summary = calendarEventSummary(event)
   const contractToday = event.event_date === todayIso &&
     (event.event_type === 'contract' || event.event_type === 'contract_signing')
   const overdue = status === 'overdue'
   return {
-    id: event.id,
-    tone: overdue ? 'rose' : contractToday ? 'cream' : type?.tone,
-    title: automatic && name && label ? label : title,
-    person: compactName(name),
-    detail: [title, name && !title.includes(name) ? name : '', getEventStatusMeta(status).label].filter(Boolean).join(' · '),
+    ...summary,
+    tone: overdue ? 'rose' : contractToday ? 'cream' : summary.tone,
+    detail: [summary.detail, getEventStatusMeta(status).label].filter(Boolean).join(' · '),
     overdue,
     past: !overdue && event.event_date < todayIso,
   }

@@ -27,8 +27,7 @@ const weekday = new Intl.DateTimeFormat('ru-RU', { weekday: 'long' }).format(tod
 .weekday { color:inherit; text-transform:capitalize; }
 .agenda { flex:1; min-height:240px; }
 @container (width > 1090px) {
-  .agenda { contain:size; }
-  .agenda :deep(.list) { max-height:none; min-height:0; }
+  .agenda { contain:size; --agenda-list-limit:none; }
 }
 @container (max-width:1090px) and (min-width:750px) { .calendar-feed { display:grid; grid-template-columns:minmax(240px,1fr) 2fr; align-items:start; } }
 </style>

@@ -59,4 +59,40 @@ describe('UpcomingPanel', () => {
 
     expect(wrapper.emitted('changed')).toHaveLength(1)
   })
+
+  it('shows a compact date, type and name while keeping full details accessible', async () => {
+    const wrapper = mountPanel()
+    const employee = 'Волков Иван Алексеевич'
+    const title = 'Проведение аттестации: ' + employee
+    await wrapper.setProps({ events: [{
+      ...events[0]!, title, event_type: 'attestation', employee_name: employee, event_date: '2026-12-17',
+    }] })
+    const row = wrapper.get('.item')
+    expect(row.get('time').text()).toBe('17 дек 2026')
+    expect(row.get('time').attributes('datetime')).toBe('2026-12-17')
+    expect(row.get('.event-title').text()).toBe('Аттестация')
+    expect(row.get('.person').text()).toBe('Волков И. А.')
+    expect(row.attributes('aria-label')).toContain(title)
+    expect(row.attributes('aria-haspopup')).toBe('dialog')
+  })
+
+  it('preserves a custom title without an employee and opens the correct event for a shared date', async () => {
+    const wrapper = mountPanel()
+    const note = { ...events[0]!, id: 21, source: 'manual', title: 'Встреча отдела', employee_name: null }
+    await wrapper.setProps({ events: [...events, note] })
+    const second = wrapper.findAll('.item')[1]!
+    expect(second.get('.event-title').text()).toBe(note.title)
+    expect(second.find('.person').exists()).toBe(false)
+    await second.trigger('click')
+    expect(wrapper.get('.modal-event-id').text()).toBe('21')
+  })
+
+  it('shows loading and empty states instead of stale events', async () => {
+    const wrapper = mountPanel()
+    await wrapper.setProps({ loading: true })
+    expect(wrapper.get('[role=status]').text()).toContain('Загрузка')
+    expect(wrapper.find('.item').exists()).toBe(false)
+    await wrapper.setProps({ loading: false, events: [] })
+    expect(wrapper.get('[role=status]').text()).toBe('Нет ближайших событий')
+  })
 })
