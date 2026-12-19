@@ -87,7 +87,7 @@ const emit = defineEmits<{
 }
 
 .btn.danger {
-  background: var(--danger);
+  background: var(--danger-fill);
   color: #fff;
 }
 </style>

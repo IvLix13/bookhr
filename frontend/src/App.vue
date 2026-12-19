@@ -12,7 +12,7 @@ import { RouterView } from 'vue-router'
 <style>
 body {
   scrollbar-width:thin;
-  scrollbar-color: var(--accent) #f5f7fa;
+  scrollbar-color: var(--accent) var(--bg);
   background-color: none;
 }
 

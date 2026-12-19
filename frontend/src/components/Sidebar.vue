@@ -71,13 +71,13 @@ const visibleNavItems = computed(() =>
 <style scoped>
  .sidebar { width:100%; padding:16px 10px; display:flex; flex-direction:column; gap:16px; position:sticky; top:0; height:100dvh; min-height:0; background:var(--sidebar-bg); border:0; border-radius:0; color:var(--on-dark); }
 .brand-div { display:flex; align-items:center; justify-content:center; gap:12px; min-height:48px; flex-shrink:0; }
-.brand { width:30px; height:30px; color:#F2C194; }
+.brand { width:30px; height:30px; color:var(--sidebar-accent); }
 .brand-label { font-size:24px; font-weight:700; letter-spacing:-.5px; }
 .sidebar-nav { display:flex; flex-direction:column; gap:5px; flex:1; min-height:0; overflow-y:auto; scrollbar-width:thin; }
 .sidebar-nav :deep(.nav-item) { width:100%; flex-shrink:0; }
 .btn-box { flex-shrink:0; }
-.toggle-btn { width:100%; min-height:42px; border:1px solid #5A514A; background:transparent; border-radius:10px; color:var(--on-dark-muted); font-weight:600; }
-.toggle-btn:hover { background:#41362E; color:white; }
-.sidebar :deep(:focus-visible) { outline-color:#F2C194; }
+.toggle-btn { width:100%; min-height:42px; border:1px solid color-mix(in srgb, var(--on-dark) 25%, transparent); background:transparent; border-radius:10px; color:var(--on-dark-muted); font-weight:600; }
+.toggle-btn:hover { background:var(--sidebar-hover); color:white; }
+.sidebar :deep(:focus-visible) { outline-color:var(--sidebar-accent); }
 
 </style>

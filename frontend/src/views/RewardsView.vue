@@ -436,7 +436,7 @@ async function downloadPersonalizedExport() {
 }
 
 .delete-confirm {
-  background: var(--danger);
+  background: var(--danger-fill);
   border-color: var(--danger);
   color: #fff;
 }

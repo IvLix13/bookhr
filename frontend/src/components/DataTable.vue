@@ -1,9 +1,11 @@
 <script setup lang="ts" generic="T">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, inject, nextTick, ref, watch } from 'vue'
+import { appearanceKey } from '@/composables/useAppearance'
 import { useDataTable, type ColumnDef, type SortDirection } from '@/composables/useDataTable'
 import type { TableQueryState } from '@/types'
 import Refresh from './icons/Refresh.vue';
 
+const appearance = inject(appearanceKey, null)
 const props = withDefaults(
   defineProps<{
     mode?: 'client' | 'server'
@@ -266,7 +268,7 @@ watch(
     if (highlightKey == null || loading || !rowCount) return
     await nextTick()
     const row = tableWrapRef.value?.querySelector('.data-table-row-highlight')
-    row?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    row?.scrollIntoView({ block: 'nearest', behavior: appearance?.value.animated === false ? 'auto' : 'smooth' })
   },
 )
 </script>
@@ -444,7 +446,7 @@ watch(
   position: sticky;
   top: 0;
   z-index: 2;
-  background: #F6F1EB;
+  background: var(--table-head);
 }
 
 .data-table-head th {

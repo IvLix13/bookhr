@@ -41,10 +41,10 @@ thead th { position: sticky; top: 0; background: var(--bg); z-index: 1; color: v
 thead th:first-child { color: var(--text); background: var(--accent-soft); }
 tbody th { width: 28%; font-weight: 600; background: var(--bg); }
 td:nth-child(3), td:nth-child(4) { font-variant-numeric: tabular-nums; }
-.row-completed > th, .row-completed > td { background: #e2f5e9; }
+.row-completed > th, .row-completed > td { background: var(--success-soft); }
 .cell-button { background: transparent; border: 0; color: inherit; font: inherit; text-align: left; width: 100%; min-height: 32px; padding: 0; white-space: pre-wrap; } .cell-button:hover { text-decoration: underline; }
 .status { display: inline-block; padding: .25rem .6rem; border-radius: var(--radius-pill); }
-.status.completed { color: #16803c; background: #ccebd8; } .status.in_progress { color: #886200; background: #fff4df; } .status.overdue { color: #b42318; background: #fce6e6; } .not-required { color: var(--muted); }
+.status.completed { color: var(--success); background: color-mix(in srgb, var(--success) 10%, var(--success-soft)); } .status.in_progress { color: var(--warning); background: var(--warning-soft); } .status.overdue { color: var(--danger); background: var(--danger-soft); } .not-required { color: var(--muted); }
 .empty { padding: 1rem; color: var(--muted); }
 @media (max-width: 640px), (max-height: 650px) { .plan-details { flex: none; } .details-scroll { max-height: 55dvh; } }
 @media (max-width: 640px) { .details-header { flex-wrap: wrap; } input { width: 100%; } }

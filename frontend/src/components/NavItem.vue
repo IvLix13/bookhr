@@ -23,8 +23,8 @@ defineProps<{ name: string; label: string; active?: boolean; expanded?: boolean 
 .nav-icon { display:grid; place-items:center; flex:0 0 22px; width:22px; height:22px; }
 .nav-item :deep(.icon) { width:22px; height:22px; }
 .nav-label { font-size:15px; line-height:20px; font-weight:500; overflow-wrap:anywhere; }
-.nav-item:hover { color:white; background:#41362E; }
-.nav-item.active { color:var(--text); background:var(--nav-active); font-weight:600; }
+.nav-item:hover { color:white; background:var(--sidebar-hover); }
+.nav-item.active { color:var(--on-highlight); background:var(--nav-active); font-weight:600; }
 .nav-item.active .nav-label { font-weight:600; }
 
 </style>

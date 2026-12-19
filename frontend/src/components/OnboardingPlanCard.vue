@@ -67,7 +67,7 @@ h3 { margin: 0; font-size: clamp(1.25rem, 1.6vw, 1.9rem); line-height: 1.3; over
 p { line-height: 1.5; } .facts p { margin: .2rem 0; font-size: .9rem; } .facts p > span, .curator > span { color: var(--muted); }
 .next-stage strong, .next-stage small { display: block; overflow-wrap: anywhere; } .next-stage strong { font-weight: 500; } .next-stage small { color: var(--muted); }
 .status-counts { display: flex; flex-wrap: wrap; gap: .5rem 1.1rem; align-content: start; justify-content: flex-end; font-size: .85rem; }
-.status-counts > span { white-space: nowrap; } .count-done, .all-done { color: #16803c; } .count-working { color: #886200; } .count-overdue { color: #b42318; } .muted { color: var(--muted); }
+.status-counts > span { white-space: nowrap; } .count-done, .all-done { color: var(--success); } .count-working { color: var(--warning); } .count-overdue { color: var(--danger); } .muted { color: var(--muted); }
 .summary-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; margin-top: .8rem; }
 .curator { margin: 0; font-size: .9rem; flex: 1; overflow-wrap: anywhere; } .expand-button { font-size: .85rem; padding: .5rem .8rem; }
 @media (max-width: 1000px) { .card-summary { gap: 1.25rem; grid-template-columns: minmax(170px, 28%) minmax(0, 1fr); } .overview-grid { grid-template-columns: 1fr; gap: .6rem; } .status-counts { justify-content: flex-start; } }

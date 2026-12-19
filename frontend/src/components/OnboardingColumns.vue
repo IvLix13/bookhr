@@ -310,5 +310,5 @@ li { justify-content: space-between; padding: .6rem 0; border-bottom: 1px solid 
 ol { padding-left: 0; list-style: none; }
 .error { color: var(--danger); }
 .archive-confirm { padding: .8rem; border: 1px solid var(--border); }
-.btn.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+.btn.danger { background: var(--danger-fill); color: #fff; border-color: var(--danger); }
 </style>

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import AppearancePanel from '@/components/AppearancePanel.vue'
+import { useAppearance } from '@/composables/useAppearance'
 import GlobalSearch from '@/components/GlobalSearch.vue'
 import Sidebar from '@/components/Sidebar.vue'
 import AttentionPanel from '@/components/AttentionPanel.vue'
@@ -14,6 +16,8 @@ import Exit from '@/components/icons/Exit.vue'
 
 const auth = useAuthStore()
 const ui = useUiStore()
+const appearanceOpen = ref(false)
+const { preferences, update, reducedMotion, storageError } = useAppearance(() => auth.user?.id)
 const router = useRouter()
 const route = useRoute()
 const { sidebarExpanded } = storeToRefs(ui)
@@ -52,7 +56,7 @@ function closeAttention(restoreFocus = false) {
   attentionOpen.value = false
   if (restoreFocus) bell.value?.focus()
 }
-function onSearchOpened() {
+function closeHeaderMenus() {
   closeAttention()
   if (profile.value) profile.value.open = false
 }
@@ -71,8 +75,8 @@ function keyboard(event: KeyboardEvent) {
 }
 function onAttentionChanged() { ui.refreshCalendar() }
 watch(() => ui.attentionRevision, () => { void panel.value?.reload() })
-watch(() => route.name, () => { closeAttention(); void panel.value?.reload() })
-watch(() => auth.user?.id, () => { attentionTotal.value = null; closeAttention(); eventOpen.value = false })
+watch(() => route.name, () => { appearanceOpen.value = false; closeAttention(); void panel.value?.reload() })
+watch(() => auth.user?.id, () => { appearanceOpen.value = false; attentionTotal.value = null; closeAttention(); eventOpen.value = false })
 onMounted(() => {
   adjustLayout()
   window.addEventListener('resize', adjustLayout)
@@ -100,7 +104,19 @@ async function onLogout() {
       <header class="topbar">
         <h1>{{ title }}</h1>
         <div class="topbar-actions">
-          <GlobalSearch @opened="onSearchOpened" />
+          <GlobalSearch @opened="closeHeaderMenus" />
+          <button type="button" class="palette" title="Внешний вид" aria-label="Внешний вид"
+            aria-haspopup="dialog" :aria-expanded="appearanceOpen" aria-controls="appearance-panel"
+            @click="closeHeaderMenus(); appearanceOpen = true">
+            <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor"
+              stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2a10 10 0 0 0 0 20c1.9 0 2.5-1.6 1.5-3.1a2.1 2.1 0 0 1 1.8-3.3h2.1c3 0 4.6-2 4.6-4.8C22 5.9 17.4 2 12 2Z"/>
+              <g fill="currentColor" stroke="none">
+                <circle cx="6.8" cy="12.5" r="1.35"/><circle cx="8.6" cy="8" r="1.35"/>
+                <circle cx="13.2" cy="6.7" r="1.35"/><circle cx="17.4" cy="9.5" r="1.35"/>
+              </g>
+            </svg>
+          </button>
           <div ref="attentionRoot" class="attention-root">
             <button ref="bell" type="button" class="bell" :aria-label="bellLabel" :title="bellLabel" :aria-expanded="attentionOpen" aria-controls="header-attention" @click="toggleAttention">
               <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
@@ -126,6 +142,12 @@ async function onLogout() {
         <Transition name="fade" mode="out-in"><component :is="Component" /></Transition>
       </RouterView>
     </main>
+    <Teleport to="body">
+      <Transition name="appearance">
+        <AppearancePanel v-if="appearanceOpen" :settings="preferences" :reduced-motion="reducedMotion"
+          :storage-error="storageError" @change="update" @close="appearanceOpen = false" />
+      </Transition>
+    </Teleport>
     <ToastViewport />
   </div>
 </template>
@@ -149,23 +171,31 @@ main { min-width:0; padding:16px; container-type:inline-size; }
   min-width:0;
 }
 .attention-root,.user-block { position:relative; flex:none; }
-.bell { position:relative; display:grid; place-items:center; width:44px; height:44px; background:white; border:1px solid var(--border); border-radius:10px; color:var(--text); }
-.bell:hover,.bell[aria-expanded=true] { background:var(--accent-soft); color:var(--accent); }
-.bell-count,.bell-unknown { position:absolute; top:-6px; right:-6px; background:var(--danger); color:white; min-width:20px; height:20px; border-radius:10px; padding:0 4px; font-size:11px; font-weight:700; display:grid; place-items:center; border:1px solid white; }
-.bell-unknown { background:var(--muted); }
+.palette, .bell { flex:none; position:relative; display:grid; place-items:center; width:44px; height:44px; background:var(--surface); border:1px solid var(--border); border-radius:10px; color:var(--text); }
+.palette:hover,.palette[aria-expanded=true],.bell:hover,.bell[aria-expanded=true] { background:var(--accent-soft); color:var(--accent); }
+.bell-count,.bell-unknown { position:absolute; top:-6px; right:-6px; background:var(--danger-fill); color:white; min-width:20px; height:20px; border-radius:10px; padding:0 4px; font-size:11px; font-weight:700; display:grid; place-items:center; border:1px solid var(--surface); }
+.bell-unknown { background:var(--control-border); }
 .attention-popover { position:absolute; right:0; top:54px; width:min(460px,calc(100vw - 24px)); z-index:1000; max-height:calc(100dvh - 100px); overflow:auto; }
 .attention-popover :deep(.attention) { border:0; box-shadow:none; }
 .user-block summary { display:flex; align-items:center; gap:9px; cursor:pointer; list-style:none; }
 .user-block summary::-webkit-details-marker { display:none; }
-.avatar { border-radius:50%; width:42px; height:42px; background:var(--nav-active); color:var(--text); font-weight:700; display:grid; place-items:center; }
+.avatar { border-radius:50%; width:42px; height:42px; background:var(--nav-active); color:var(--on-highlight); font-weight:700; display:grid; place-items:center; }
 .profile-name { font-weight:600; max-width:170px; overflow-wrap:anywhere; }
 .chevron { color:var(--muted); }
 .profile-menu { position:absolute; top:54px; right:0; z-index:1001; padding:8px; }
 .profile-menu .btn { display:flex; align-items:center; gap:12px; }
-@media(max-width:1250px) { .topbar h1 { font-size:28px; line-height:36px; } .profile-name { display:none; } .topbar-actions { flex-basis:min(100%, 295px); } }
+@media(max-width:1250px) { .topbar h1 { font-size:28px; line-height:36px; } .profile-name { display:none; } .topbar-actions { flex-basis:min(100%, 355px); } }
 @media(max-width:1000px) { .topbar { flex-wrap:wrap; } .topbar-actions { gap:8px; } .attention-popover { position:fixed; top:112px; right:12px; max-height:calc(100dvh - 124px); } }
 @media(max-width:760px) { main { padding:12px; } .shell { --sidebar-width:64px; } .shell.sidebar-expanded { --sidebar-width: min(240px, 45vw); } .topbar-actions { flex-basis:100%; } .attention-popover { position:fixed; top:112px; right:12px; max-height:calc(100dvh - 124px); } }
-@container (max-width: 290px) {
-  .global-search.expanded ~ :is(.attention-root, .user-block) { opacity:0; pointer-events:none; }
+@container (max-width: 340px) {
+  .global-search.expanded ~ :is(.palette, .attention-root, .user-block) { opacity:0; pointer-events:none; }
+}
+@container (max-width: 220px) {
+  .chevron { display:none; }
+  .palette, .bell, .avatar { width:38px; height:38px; }
+}
+@container (max-width: 180px) {
+  .global-search:not(.expanded) { width:34px; }
+  .palette, .bell, .avatar { width:32px; height:34px; }
 }
 </style>

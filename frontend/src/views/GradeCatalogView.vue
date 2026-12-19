@@ -227,8 +227,8 @@ async function toggleActive(grade: Grade) {
 }
 .btn-grade{
   background-color: transparent !important;
-  border: 1px solid rgb(179, 179, 179);
-  color: rgb(0, 0, 0)
+  border: 1px solid var(--control-border);
+  color: var(--text)
 }
 </style>
 

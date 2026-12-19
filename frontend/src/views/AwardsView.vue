@@ -180,7 +180,7 @@ header h2 {
 }
 
 :deep(.award-cell-received) {
-  background: #e8f7ef;
+  background: var(--success-soft);
 }
 
 .award-cell {

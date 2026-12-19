@@ -132,8 +132,8 @@ header h2 { margin:0; font-size:26px; line-height:32px; text-align:center; }
 .weekdays { margin-bottom:8px; }
 .weekdays span { text-align:center; color:var(--muted); font-weight:600; }
 .day { min-width:0; min-height:116px; }
-.day.muted { background:#F9F5F1; border-radius:10px; }
-.day-button { width:100%; height:100%; min-height:116px; border:1px solid var(--border); border-radius:10px; padding:7px; background:white; text-align:left; display:flex; flex-direction:column; gap:5px; transition:border-color var(--transition),background var(--transition); }
+.day.muted { background:var(--inactive-day); border-radius:10px; }
+.day-button { width:100%; height:100%; min-height:116px; border:1px solid var(--border); border-radius:10px; padding:7px; background:var(--surface); text-align:left; display:flex; flex-direction:column; gap:5px; transition:border-color var(--transition),background var(--transition); }
 .day-button:hover,.day-button.selected { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
 .day-button.today { background:var(--day-selected); color:white; }
 .day-number { font-size:18px; font-weight:600; line-height:24px; color:var(--text); }
@@ -143,8 +143,8 @@ header h2 { margin:0; font-size:26px; line-height:32px; text-align:center; }
 .chip-title,.chip-person { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .chip-title { font-weight:600; }
 .chip-person,.chip-status { font-size:12px; }
-.event-chip--past { background:#EEE; color:var(--muted); }
-.event-chip--overdue { background:#FBE9E6; color:var(--danger); }
+.event-chip--past { background:var(--neutral-soft); color:var(--muted); }
+.event-chip--overdue { background:var(--danger-soft); color:var(--danger); }
 .more { font-size:12px; font-weight:600; color:var(--muted); }
 .today .more { color:white; }
 

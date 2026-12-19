@@ -178,10 +178,10 @@ async function downloadExcel() {
 
 .error-label {
   padding: 0.25rem 0.5rem;
-  border: 1px solid #f4bcbc;
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
   border-radius: var(--radius-sm);
-  background: #fdecec;
-  color: #a12727;
+  background: var(--danger-soft);
+  color: var(--danger);
   font-size: 0.875rem;
 }
 

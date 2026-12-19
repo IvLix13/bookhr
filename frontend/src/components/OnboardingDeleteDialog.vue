@@ -58,5 +58,5 @@ onMounted(load)
 
 <style scoped>
 .actions { display: flex; flex-wrap: wrap; gap: .6rem; }.error { color: var(--danger); }
-.btn.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+.btn.danger { background: var(--danger-fill); color: #fff; border-color: var(--danger); }
 </style>

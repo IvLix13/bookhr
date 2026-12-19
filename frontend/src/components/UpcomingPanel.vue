@@ -71,10 +71,10 @@ header h3 { margin:0 0 12px; font-size:20px; }
 .list { list-style:none; margin:0; padding:0; display:grid; gap:8px; max-height:525px; overflow:auto; }
 .item { width:100%; display:grid; gap:8px; text-align:left; color:inherit; background:#303234; border:1px solid #434547; border-radius:10px; padding:12px; }
 .item:hover { background:#40403E; }
-.item:focus-visible { outline-color:#F2C194; }
+.item:focus-visible { outline-color:var(--sidebar-accent); }
 .item p,.empty { margin:0; color:var(--on-dark-muted); font-size:13px; }
 .item .event-title { font-size:14px; color:white; font-weight:600; }
 .meta { display:flex; gap:8px; flex-wrap:wrap; justify-content:space-between; align-items:center; color:var(--on-dark-muted); }
-.meta .badge { color:#F7D9BE; background:#514337; }
+.meta .badge { color:var(--sidebar-accent); background:color-mix(in srgb, var(--accent-fill) 20%, var(--agenda-bg)); }
 
 </style>

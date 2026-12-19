@@ -219,7 +219,7 @@ onUnmounted(() => {
   border-color: var(--accent);
 }
 .global-search:not(.expanded) .search-field:hover { background: var(--accent-soft); }
-.search-field:focus-within { box-shadow: 0 0 0 3px rgb(135 69 31 / 14%); }
+.search-field:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
 .search-icon { position: absolute; left: 12px; pointer-events: none; }
 .search-trigger, .search-input, .close-btn {
   border: 0;
@@ -294,7 +294,7 @@ onUnmounted(() => {
   .global-search { position: static; }
   .search-panel { width: 100%; }
 }
-@container (max-width: 290px) {
+@container (max-width: 340px) {
   .global-search { position: absolute; left: 0; z-index: 1; }
   .global-search.expanded { width: 100%; }
   .search-results li { align-items: flex-start; flex-direction: column; gap: 4px; }
