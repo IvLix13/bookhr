@@ -21,11 +21,16 @@ const monthLabel = computed(() => formatMonthYearLabel(props.month))
 const monthNameYear = computed(() => monthLabel.value.replace(/\sг\.$/, ''))
 const visibleLimit = 3
 
-// Automatic titles often repeat the employee's full name. Keep manual titles intact.
-const ruleLabels: Record<string, string> = {
-  contract: 'Договор', contract_signing: 'Договор', grade: 'Грейд',
-  report: 'Рапорт', passport: 'Паспорт', award: 'Поощрение',
-  attestation: 'Аттестация', attestation_preparation: 'Док. аттест.',
+// Colours follow the event type even when the title has been edited manually.
+const calendarTypes: Record<string, { label: string; tone: 'cream' | 'gray' | 'rose' }> = {
+  grade: { label: 'Грейд', tone: 'cream' },
+  award: { label: 'Поощрение', tone: 'cream' },
+  contract: { label: 'Договор', tone: 'gray' },
+  contract_signing: { label: 'Договор', tone: 'gray' },
+  passport: { label: 'Паспорт', tone: 'gray' },
+  report: { label: 'Рапорт', tone: 'rose' },
+  attestation: { label: 'Аттестация', tone: 'rose' },
+  attestation_preparation: { label: 'Док. аттест.', tone: 'cream' },
 }
 
 function compactName(name: string) {
@@ -39,10 +44,14 @@ function eventPreview(event: EventItem) {
   const name = event.employee_name?.trim() || ''
   const title = humanizeDatesInText(event.title)
   const automatic = event.source === 'rule' || event.source === 'rule_engine'
-  const label = event.grade_event_kind === 'preparation' ? 'Подг. грейда' : ruleLabels[event.event_type]
+  const type = calendarTypes[event.event_type]
+  const label = event.grade_event_kind === 'preparation' ? 'Подг. грейда' : type?.label
+  const contractToday = event.event_date === todayIso &&
+    (event.event_type === 'contract' || event.event_type === 'contract_signing')
   const overdue = status === 'overdue'
   return {
     id: event.id,
+    tone: overdue ? 'rose' : contractToday ? 'cream' : type?.tone,
     title: automatic && name && label ? label : title,
     person: compactName(name),
     detail: [title, name && !title.includes(name) ? name : '', getEventStatusMeta(status).label].filter(Boolean).join(' · '),
@@ -116,7 +125,7 @@ function changeMonth(offset: number) {
                 @click="emit('selectDay', cell.date)"
               >
                 <time class="day-number" :datetime="cell.iso">{{ cell.date.getDate() }}</time>
-                <span v-for="item in cell.previews" :key="item.id" class="event-chip"
+                <span v-for="item in cell.previews" :key="item.id" class="event-chip" :data-tone="item.tone"
                   :class="{ 'event-chip--overdue': item.overdue, 'event-chip--past': item.past }" :title="item.detail">
                   <span class="marker" aria-hidden="true">{{ item.overdue ? '!' : '' }}</span>
                   <span class="chip-title">{{ item.title }}</span>
@@ -199,22 +208,27 @@ header svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke
   padding: 6px;
   border-radius: 7px;
   color: var(--text);
-  background: var(--accent-soft);
+  background: var(--chip-bg, var(--accent-soft));
   font-size: 13px;
   line-height: 16px;
 }
+.event-chip[data-tone="cream"] { --chip-bg: #fcf0df; --dot: #c48d50; }
+.event-chip[data-tone="gray"] { --chip-bg: #eceff1; --dot: #9f9f9f; }
+.event-chip[data-tone="rose"] { --chip-bg: #fee5e4; --dot: #bc655a; }
+html[data-theme="dark"] .event-chip[data-tone="cream"] { --chip-bg: var(--warning-soft); --dot: #eeb674; }
+html[data-theme="dark"] .event-chip[data-tone="gray"] { --chip-bg: var(--neutral-soft); --dot: #b2b9c4; }
+html[data-theme="dark"] .event-chip[data-tone="rose"] { --chip-bg: var(--danger-soft); --dot: #f4968a; }
 .marker {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--accent) 70%, var(--highlight));
+  background: var(--dot, color-mix(in srgb, var(--accent) 70%, var(--highlight)));
 }
 .chip-title, .chip-person { grid-column: 2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chip-title { font-weight: 600; letter-spacing: -.2px; }
 .chip-person { font-size: 12px; }
-.event-chip--past { background: var(--neutral-soft); color: var(--neutral); }
-.event-chip--past .marker { background: color-mix(in srgb, var(--muted) 64%, var(--surface)); }
-.event-chip--overdue { background: var(--danger-soft); }
+.event-chip--past { background: var(--chip-bg, var(--neutral-soft)); color: var(--muted); }
+.event-chip--past .marker { background: var(--dot, var(--muted)); }
 .event-chip--overdue .marker {
   width: 11px;
   height: 11px;

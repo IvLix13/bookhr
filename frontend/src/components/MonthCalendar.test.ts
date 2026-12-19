@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import MonthCalendar from '@/components/MonthCalendar.vue'
 import type { EventItem } from '@/types'
+import { formatLocalDate } from '@/utils/dates'
 
 function makeEvent(overrides: Partial<EventItem>): EventItem {
   return {
@@ -141,5 +142,42 @@ describe('MonthCalendar', () => {
     expect(wrapper.get('.more').text()).toBe('+5')
     await wrapper.get('.more').trigger('click')
     expect(wrapper.emitted('selectDay')).toEqual([[new Date(2026, 6, 24)]])
+  })
+
+  it.each([
+    ['grade', 'cream'], ['award', 'cream'], ['attestation_preparation', 'cream'],
+    ['contract', 'gray'], ['contract_signing', 'gray'], ['passport', 'gray'],
+    ['report', 'rose'], ['attestation', 'rose'], ['manual', undefined],
+  ] as const)('uses the type rather than the title to tint %s events', (event_type, tone) => {
+    const event = makeEvent({ event_type, event_date: '2099-01-08', title: 'Встреча' })
+    const wrapper = mount(MonthCalendar, { props: { events: [event], month: new Date(2099, 0, 1) } })
+    const chip = wrapper.get('.event-chip')
+    expect(chip.attributes('data-tone')).toBe(tone)
+    expect(chip.get('.marker').text()).toBe('')
+    expect(chip.get('.chip-title').text()).toBe('Встреча')
+  })
+
+  it('highlights contracts due today and keeps their overdue state distinct', () => {
+    const month = new Date()
+    const event_date = formatLocalDate(month)
+    const events = [
+      makeEvent({ id: 1, event_date, event_type: 'contract' }),
+      makeEvent({ id: 2, event_date, event_type: 'contract_signing' }),
+      makeEvent({ id: 3, event_date, event_type: 'contract', effective_status: 'overdue' }),
+    ]
+    const wrapper = mount(MonthCalendar, { props: { events, month } })
+    expect(wrapper.findAll('.today .event-chip').map(chip => chip.attributes('data-tone')))
+      .toEqual(['cream', 'cream', 'rose'])
+  })
+
+  it('keeps past grades recognizable and gives effective overdue status priority', () => {
+    const events = [
+      makeEvent({ id: 1, event_type: 'grade', event_date: '2000-01-08', effective_status: 'completed' }),
+      makeEvent({ id: 2, event_type: 'grade', event_date: '2000-01-08', effective_status: 'overdue' }),
+    ]
+    const wrapper = mount(MonthCalendar, { props: { events, month: new Date(2000, 0, 1) } })
+    expect(wrapper.get('.event-chip--past').attributes('data-tone')).toBe('cream')
+    expect(wrapper.get('.event-chip--overdue').attributes('data-tone')).toBe('rose')
+    expect(wrapper.get('.event-chip--overdue .marker').text()).toBe('!')
   })
 })
