@@ -71,7 +71,7 @@ def register_routes(bp):
         if sort == "full_name":
             query = join_current_person_name(query)
 
-        query = apply_sort(query, REWARD_SORT_FIELDS, sort, direction)
+        query = apply_sort(query, REWARD_SORT_FIELDS, sort, direction).order_by(Reward.id)
         return api_response(paginate_query(query, reward_to_dict, page, per_page))
 
     @bp.get("/rewards/statistics")

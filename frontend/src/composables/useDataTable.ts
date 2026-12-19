@@ -6,6 +6,9 @@ export type SortDirection = 'asc' | 'desc'
 export interface ColumnDef<T> {
   key: string
   label: string
+  align?: 'left' | 'right'
+  emphasis?: boolean
+  nowrap?: boolean
   sortable?: boolean
   filterable?: boolean
   sortKey?: string
@@ -198,3 +201,4 @@ export function useDataTable<T>(
     resolveSortKey,
   }
 }
+

@@ -22,11 +22,11 @@ const editing = ref<Grade | null>(null)
 const pendingDelete = ref<Grade | null>(null)
 
 const columns: ColumnDef<Grade>[] = [
-  { key: 'name', label: 'Нагрейд' },
-  { key: 'rank', label: 'Ранг' },
+  { key: 'name', label: 'Нагрейд', emphasis: true },
+  { key: 'rank', label: 'Ранг', align: 'right' },
   {
     key: 'min_years',
-    label: 'Мин. лет',
+    label: 'Мин. лет', align: 'right',
     getValue: (row) => row.min_years,
     format: (value) => String(value),
   },
@@ -144,10 +144,7 @@ async function toggleActive(grade: Grade) {
 
 <template>
   <section class="card page">
-    <header class="page-header">
-      <h2>Справочник грейдов</h2>
-      <RouterLink :to="{ name: 'grades' }" class="btn ghost" style="gap: 5px; display: flex; align-content: center; align-items: center;"><Refresh style="height: 17px;"></Refresh>К грейдам</RouterLink>
-    </header>
+    
 
     <GradeCatalogForm
       v-if="auth.canEdit()"
@@ -165,6 +162,9 @@ async function toggleActive(grade: Grade) {
       :loading="loading"
       search-placeholder="Поиск по справочнику..."
     >
+      <template #toolbar-actions>
+        <RouterLink :to="{ name: 'grades' }" class="btn ghost" style="gap: 5px; display: flex; align-content: center; align-items: center;"><Refresh style="height: 17px;"></Refresh>К грейдам</RouterLink>
+      </template>
       <template #cell-is_active="{ row }">
         <span :class="row.is_active === false ? 'badge muted' : 'badge'">
           {{ row.is_active === false ? 'Неактивен' : 'Активен' }}
@@ -227,7 +227,8 @@ async function toggleActive(grade: Grade) {
 }
 .btn-grade{
   background-color: transparent !important;
-  border: 1px solid rgb(179, 179, 179);
-  color: rgb(0, 0, 0)
+  border: 1px solid var(--control-border);
+  color: var(--text)
 }
 </style>
+

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { RouterView } from 'vue-router'
-import LiquidGrid from './components/LiquidGrid.vue';
 </script>
 
 <template>
@@ -13,7 +12,7 @@ import LiquidGrid from './components/LiquidGrid.vue';
 <style>
 body {
   scrollbar-width:thin;
-  scrollbar-color: #2f6fed #f5f7fa;
+  scrollbar-color: var(--accent) var(--bg);
   background-color: none;
 }
 

@@ -63,7 +63,9 @@ describe('useServerTable', () => {
     table.setSearch('alice')
     expect(fetcher).not.toHaveBeenCalled()
 
-    await vi.advanceTimersByTimeAsync(300)
+    await vi.advanceTimersByTimeAsync(299)
+    expect(fetcher).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
     await nextTick()
 
     expect(fetcher).toHaveBeenCalled()
@@ -75,6 +77,7 @@ describe('useServerTable', () => {
     const fetcher = vi.fn(async (_params: Record<string, unknown>) => paginated([]))
     const table = useServerTable<Row>({
       tableId: 'employees-persist',
+      paginate: true,
       schemaVersion: 2,
       fetcher,
     })
@@ -108,6 +111,8 @@ describe('useServerTable', () => {
     const fetcher = echoFetcher()
     const table = useServerTable<Row>({
       tableId: 'employees-restore',
+      defaultSort: { key: 'name', direction: 'desc' },
+      paginate: true,
       fetcher,
     })
 
@@ -130,6 +135,7 @@ describe('useServerTable', () => {
     const fetcher = vi.fn(async (_params: Record<string, unknown>) => paginated([]))
     const table = useServerTable<Row>({
       tableId: 'employees-query-string',
+      paginate: true,
       fetcher,
     })
 
@@ -143,5 +149,37 @@ describe('useServerTable', () => {
     expect(table.buildQueryString()).toContain('page=3')
     expect(table.buildQueryString()).toContain('sort=name')
     expect(table.buildQueryString()).toContain('direction=desc')
+  })
+
+  it('keeps the previous complete list on a failed batch and retries from the start', async () => {
+    const row = { id: 1, name: 'Previous' }
+    const first = { ...paginated([row], 1, 1), total: 2, pages: 2 }
+    const fetcher = vi.fn().mockResolvedValueOnce(paginated([row]))
+      .mockResolvedValueOnce(first).mockRejectedValueOnce(new Error('Ошибка загрузки'))
+      .mockResolvedValueOnce(first).mockResolvedValueOnce({
+        ...first, page: 2, items: [{ id: 2, name: 'Next' }],
+      })
+    const table = useServerTable<Row>({ tableId: 'retry', fetcher })
+    await vi.runAllTimersAsync()
+    await table.reload()
+    expect(table.rows.value).toEqual([row])
+    expect(table.error.value).toBe('Ошибка загрузки')
+    await table.reload()
+    expect(table.error.value).toBe('')
+    expect(table.rows.value.map(r => r.id)).toEqual([1, 2])
+    expect(fetcher.mock.calls.map(([params]) => params.page)).toEqual([1, 1, 2, 1, 2])
+  })
+
+  it('stops collecting stale pages when sorting changes', async () => {
+    let finish!: (data: Paginated<Row>) => void
+    const fetcher = vi.fn().mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+      .mockResolvedValue(paginated([{ id: 2, name: 'New' }]))
+    const table = useServerTable<Row>({ tableId: 'stale', fetcher })
+    table.toggleSort('name')
+    await nextTick()
+    finish({ ...paginated([{ id: 1, name: 'Old' }]), total: 300, pages: 2 })
+    await vi.runAllTimersAsync()
+    expect(fetcher).toHaveBeenCalledTimes(2)
+    expect(table.rows.value.map(r => r.id)).toEqual([2])
   })
 })

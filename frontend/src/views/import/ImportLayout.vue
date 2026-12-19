@@ -17,9 +17,7 @@ const activeTab = computed(() => route.name as ImportTab | undefined)
 
 <template>
   <section class="card page">
-    <header class="page-header">
-      <h2>Импорт из Excel</h2>
-    </header>
+    
 
     <div class="tabs" role="tablist" aria-label="Разделы импорта">
       <RouterLink
@@ -84,3 +82,4 @@ const activeTab = computed(() => route.name as ImportTab | undefined)
   color: var(--accent);
 }
 </style>
+

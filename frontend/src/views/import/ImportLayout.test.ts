@@ -18,9 +18,9 @@ vi.mock('vue-router', async () => {
 describe('ImportLayout', () => {
   it('renders import tabs for employees and rewards', () => {
     const wrapper = mount(ImportLayout)
-    expect(wrapper.text()).toContain('Импорт из Excel')
     expect(wrapper.text()).toContain('Общая таблица')
     expect(wrapper.text()).toContain('Поощрения')
     expect(wrapper.find('.router-view-stub').exists()).toBe(true)
   })
 })
+

@@ -24,7 +24,7 @@ const errorLabels: Record<PersonalDocumentErrorCode, string> = {
 
 const columns: ColumnDef<PersonalDocumentErrorsCard>[] = [
   { key: 'grade', label: 'Грейд', filterable: false },
-  { key: 'full_name', label: 'ФИО', filterable: false },
+  { key: 'full_name', label: 'ФИО', emphasis: true, filterable: false },
   {
     key: 'error_count',
     label: 'Ошибки',
@@ -70,23 +70,10 @@ async function downloadExcel() {
 
 <template>
   <section class="card errors-page">
-    <header class="page-heading">
-      <div>
-        <h2>Недостатки в личном деле</h2>
-        <p v-if="lastSuccess" class="muted">
+    <p v-if="lastSuccess" class="muted">
           Последнее успешное обновление
           <time :datetime="result?.last_success_at ?? undefined">{{ lastSuccess }}</time>
         </p>
-      </div>
-      <button
-        type="button"
-        class="btn secondary"
-        :disabled="exporting || !result?.items.length"
-        @click="downloadExcel"
-      >
-        {{ exporting ? 'Скачивание…' : 'Выгрузка в Excel пофамильно' }}
-      </button>
-    </header>
 
     <p v-if="exportError" class="error-message" role="alert">{{ exportError }}</p>
     <p v-if="requestError" class="error-message" role="alert">{{ requestError }}</p>
@@ -109,8 +96,17 @@ async function downloadExcel() {
       :rows="result.items"
       row-key="ldnumber"
       empty-text="Ошибок не найдено."
-      style="height: 47.4rem;"
     >
+      <template #toolbar-actions>
+        <button
+        type="button"
+        class="btn secondary"
+        :disabled="exporting || !result?.items.length"
+        @click="downloadExcel"
+      >
+        {{ exporting ? 'Скачивание…' : 'Выгрузка в Excel пофамильно' }}
+      </button>
+      </template>
       <template #cell-error_count="{ row, display }">
         <div class="error-cell">
           <ul v-if="row.errors.length" class="error-list" role="list">
@@ -155,7 +151,7 @@ async function downloadExcel() {
   margin: 0;
 }
 
-.page-heading .muted {
+.errors-page .muted {
   margin-top: 0.35rem;
   color: var(--muted);
 }
@@ -182,10 +178,10 @@ async function downloadExcel() {
 
 .error-label {
   padding: 0.25rem 0.5rem;
-  border: 1px solid #f4bcbc;
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
   border-radius: var(--radius-sm);
-  background: #fdecec;
-  color: #a12727;
+  background: var(--danger-soft);
+  color: var(--danger);
   font-size: 0.875rem;
 }
 
@@ -194,7 +190,6 @@ async function downloadExcel() {
   margin-inline-start: auto;
   white-space: nowrap;
 }
-.errors-page :deep(.data-table-head){
-  display: none;
-}
+
 </style>
+

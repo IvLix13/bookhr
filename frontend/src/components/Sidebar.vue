@@ -5,7 +5,6 @@ import {
   isSidebarNavItemVisible,
   resolveSidebarNavName,
   sidebarNavItems,
-  sidebarToggleBackground,
 } from '@/config/sidebarNav'
 import { MODULE_LABELS } from '@/utils/labels'
 import { useAuthStore } from '@/stores/auth'
@@ -28,9 +27,6 @@ const visibleNavItems = computed(() =>
   sidebarNavItems.filter((item) => isSidebarNavItemVisible(item, auth)),
 )
 
-const toggleStyle = computed(() =>
-  sidebarToggleBackground ? { '--toggle-btn-bg': `url(${sidebarToggleBackground})` } : undefined,
-)
 </script>
 
 <template>
@@ -39,11 +35,10 @@ const toggleStyle = computed(() =>
     :class="{ expanded }"
     aria-label="Основная навигация"
   >
-    <!--div class="brand-div">
-      <div class="brand">У</div>
-      <span v-if="expanded" class="brand-label"></span>
+    <div class="brand-div">
+      <svg class="brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-3-2-6-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1Z"/><path d="M12 6v14"/></svg>
+      <span v-if="expanded" class="brand-label">BookHR</span>
     </div>
-  -->
     <nav id="sidebar-nav" class="sidebar-nav">
       <NavItem
         v-for="item in visibleNavItems"
@@ -52,8 +47,6 @@ const toggleStyle = computed(() =>
         :label="MODULE_LABELS[item.labelKey]"
         :expanded="expanded"
         :active="isSidebarNavItemActive(item, route)"
-        :background="item.background"
-        :background-active="item.backgroundActive"
         style="border-radius: 10px;"
       >
         <component :is="item.icon" />
@@ -64,8 +57,6 @@ const toggleStyle = computed(() =>
       <button
         type="button"
         class="toggle-btn"
-        :class="{ 'has-bg': expanded }"
-        :style="expanded ? toggleStyle : undefined"
         :aria-expanded="expanded"
         aria-controls="sidebar-nav"
         :aria-label="expanded ? 'Свернуть меню' : 'Развернуть меню'"
@@ -78,111 +69,15 @@ const toggleStyle = computed(() =>
 </template>
 
 <style scoped>
-.sidebar {
-  width: 100%;
-  padding: 0.5rem 0.5rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  position: sticky;
-  top: 1rem;
-  height: calc(100vh - 2rem);
-  min-height: 0;
-}
+ .sidebar { width:100%; padding:16px 10px; display:flex; flex-direction:column; gap:16px; position:sticky; top:0; height:100dvh; min-height:0; background:var(--sidebar-bg); border:0; border-radius:0; color:var(--on-dark); }
+.brand-div { display:flex; align-items:center; justify-content:center; gap:12px; min-height:48px; flex-shrink:0; }
+.brand { width:30px; height:30px; color:var(--sidebar-accent); }
+.brand-label { font-size:24px; font-weight:700; letter-spacing:-.5px; }
+.sidebar-nav { display:flex; flex-direction:column; gap:5px; flex:1; min-height:0; overflow-y:auto; scrollbar-width:thin; }
+.sidebar-nav :deep(.nav-item) { width:100%; flex-shrink:0; }
+.btn-box { flex-shrink:0; }
+.toggle-btn { width:100%; min-height:42px; border:1px solid color-mix(in srgb, var(--on-dark) 25%, transparent); background:transparent; border-radius:10px; color:var(--on-dark-muted); font-weight:600; }
+.toggle-btn:hover { background:var(--sidebar-hover); color:white; }
+.sidebar :deep(:focus-visible) { outline-color:var(--sidebar-accent); }
 
-.brand-div {
-  /*
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  flex-shrink: 0;
-  */
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.brand {
-  width: 44px;
-  height: 44px;
-  margin-left: 0;
-  border-radius: var(--radius-lg);
-  background: linear-gradient(135deg, #2f6fed, #6ea1ff);
-  color: white;
-  display: grid;
-  place-items: center;
-  font-weight: 700;
-  transition: transform var(--transition-slow) var(--ease-out);
-}
-
-.brand-label {
-  margin-left: 10px;
-  font-size: 0.85rem;
-  line-height: 1.25;
-}
-
-.sidebar-nav {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.35rem;
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding-left: 0px;
-}
-.sidebar-nav :deep(.nav-item){
-  width: 100%;
-}
-.btn-box {
-  flex-shrink: 0;
-}
-
-
-.toggle-btn {
-  width: 100%;
-  height: 44px;
-  margin: 0 auto;
-  border-radius: var(--radius-lg);
-  border: none;
-  background: #ffffff;
-  color: #6b7280;
-  display: grid;
-  place-items: center;
-  font-weight: 700;
-  cursor: pointer;
-  transition:
-    transform var(--transition),
-    box-shadow var(--transition),
-    filter var(--transition);
-}
-
-.toggle-btn.has-bg {
-  background-color: #ffffff;
-  /*background-image: var(--toggle-btn-bg);*/
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: 100% 100%;
-}
-
-.toggle-btn:hover {
-  color: #2f6fed;
-  transform: translateY(-1px);
-}
-
-.toggle-btn.has-bg:hover {
-  color: #2f6fed;
-  filter: brightness(1.03);
-}
-
-.toggle-btn:active {
-  transform: scale(0.94);
-  box-shadow: none;
-}
-/*
-.sidebar:hover .brand {
-  transform: rotate(-6deg) scale(1.05);
-}
-  */
 </style>

@@ -159,7 +159,7 @@ def register_routes(bp):
         query = apply_employment_name_search(query, q)
 
         if sort in EMPLOYEE_COMPUTED_SORTS:
-            employments = query.all()
+            employments = query.order_by(Employment.id).all()
             sort_sequence_with_nulls_last(
                 employments,
                 lambda employment: _employee_computed_sort_value(employment, sort),
@@ -176,7 +176,7 @@ def register_routes(bp):
                 Employment.id,
             )
         else:
-            query = apply_sort(query, EMPLOYEE_SORT_FIELDS, sort, direction)
+            query = apply_sort(query, EMPLOYEE_SORT_FIELDS, sort, direction).order_by(Employment.id)
 
         return api_response(paginate_query(query, employment_to_dict, page, per_page))
 

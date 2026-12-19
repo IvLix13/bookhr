@@ -238,3 +238,25 @@ def test_tenure_list_sort_by_tenure_years(admin_client, seed_company):
 def test_employees_list_requires_auth(client):
     response = client.get("/api/employees")
     assert response.status_code in (401, 302)
+
+
+def test_employee_pages_have_stable_order_for_equal_hire_dates(admin_client, seed_company):
+    ids = []
+    for index in range(5):
+        _, employee = create_person_with_employment(
+            company_id=seed_company.id,
+            full_name=f"Сотрудник {index}",
+            hire_date=date(2020, 1, 1),
+            title="Специалист",
+        )
+        db.session.flush()
+        ids.append(employee.id)
+    db.session.commit()
+
+    actual = []
+    for page in range(1, 4):
+        response = admin_client.get(
+            f"/api/employees?sort=hire_date&direction=desc&page={page}&per_page=2"
+        )
+        actual.extend(row["id"] for row in response.get_json()["data"]["items"])
+    assert actual == sorted(ids)

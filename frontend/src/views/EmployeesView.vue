@@ -19,17 +19,10 @@ const auth = useAuthStore()
 
 const table = useServerTable<Employee>({
   tableId: 'employees',
+  routeSearch: () => route.name === 'employees' ? route.query.q : undefined,
   fetcher: (params) => api.employees(params) as Promise<Paginated<Employee>>,
   defaultSort: { key: 'hire_date', direction: 'desc' },
 })
-
-const initialSearch = computed(() =>
-  typeof route.query.q === 'string' ? route.query.q : '',
-)
-
-if (initialSearch.value) {
-  table.setSearch(initialSearch.value)
-}
 
 const editing = ref<Employee | null>(null)
 const modalOpen = ref(false)
@@ -43,11 +36,11 @@ const canEditEmployeeCard = computed(() => {
 const columns: ColumnDef<Employee>[] = [
   {
     key: 'index',
-    label: '№',
+    label: '№', align: 'right',
     sortable: false,
     filterable: false,
   },
-  { key: 'full_name', label: 'ФИО' },
+  { key: 'full_name', label: 'ФИО', emphasis: true },
   { key: 'title', label: 'Должность' },
   {
     key: 'education_status',
@@ -66,25 +59,25 @@ const columns: ColumnDef<Employee>[] = [
   },
   {
     key: 'grade_date',
-    label: 'Дата назначения текущего грейда',
+    label: 'Дата назначения текущего грейда', nowrap: true,
     getValue: (row) => row.grade_date,
     format: (value) => formatShortDate(value as string | null),
   },
   {
     key: 'eligible_date',
-    label: 'Дата доступности следующего грейда',
+    label: 'Дата доступности следующего грейда', nowrap: true,
     getValue: (row) => row.eligible_date,
     format: (value) => formatShortDate(value as string | null),
   },
   {
     key: 'hire_date',
-    label: 'Начало службы',
+    label: 'Начало службы', nowrap: true,
     getValue: (row) => row.hire_date,
     format: (value) => formatShortDate(value as string | null),
   },
   {
     key: 'tenure_years',
-    label: 'Выслуга',
+    label: 'Выслуга', align: 'right',
     getValue: (row) => row.tenure_years,
     format: (value) => `${value} лет`,
   },
@@ -163,19 +156,7 @@ async function removeEmployee() {
 
 <template>
   <section class="card page">
-    <header class="page-header">
-      <h2 style="width: 100%;">Общая таблица сотрудников</h2>
-      <div style="width: 100%; display: flex; align-items: center; justify-content: end;">
-      <button
-        v-if="canEditEmployeeCard"
-        class="btn"
-        type="button"
-        @click="openCreate"
-      >
-        + Добавить сотрудника
-      </button>
-    </div>
-    </header>
+    
 
     <p v-if="actionError" class="error">{{ actionError }}</p>
 
@@ -192,8 +173,6 @@ async function removeEmployee() {
         row-clickable
         :loading="table.loading.value"
         :total="table.total.value"
-        :page="table.query.value.page"
-        :per-page="table.query.value.per_page"
         :sort-key="table.query.value.sort"
         :sort-dir="table.query.value.direction"
         :search="table.query.value.q"
@@ -202,13 +181,17 @@ async function removeEmployee() {
         @update:query="onQueryUpdate"
         @row-click="openEmployee"
       >
-        <template #cell-index="{ row }">
-          {{
-            (table.query.value.page - 1) * table.query.value.per_page +
-            table.rows.value.indexOf(row) +
-            1
-          }}
-        </template>
+      <template #toolbar-actions>
+        <button
+        v-if="canEditEmployeeCard"
+        class="btn"
+        type="button"
+        @click="openCreate"
+      >
+        + Добавить сотрудника
+      </button>
+      </template>
+        <template #cell-index="{ index }">{{ index + 1 }}</template>
         <template #cell-passport="{ row }">
           <StatusBadge
             :label="formatShortDate(row.passport_until)"
@@ -340,3 +323,4 @@ async function removeEmployee() {
   display: none;
 }
 </style>
+

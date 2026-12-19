@@ -8,5 +8,6 @@ defineProps<{
 </script>
 
 <template>
-  <span class="badge" :class="variant">{{ label }}</span>
+  <span class="badge" :class="variant || 'neutral'">{{ label }}</span>
 </template>
+

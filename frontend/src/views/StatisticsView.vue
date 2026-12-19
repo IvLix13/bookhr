@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, inject, onMounted, ref } from 'vue'
 import { use } from 'echarts/core'
 import { CanvasRenderer } from 'echarts/renderers'
 import { BarChart, LineChart, PieChart } from 'echarts/charts'
@@ -7,6 +7,7 @@ import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/compon
 import VChart from 'vue-echarts'
 import { api } from '@/api/client'
 import { manualStatisticsApi } from '@/api/manualStatistics'
+import { appearanceKey } from '@/composables/useAppearance'
 import { useAuthStore } from '@/stores/auth'
 import type { DashboardStats } from '@/types'
 import type { ManualStatisticsBlock, ManualStatisticsData } from '@/types/manualStatistics'
@@ -20,6 +21,12 @@ use([CanvasRenderer, BarChart, LineChart, PieChart, GridComponent, TooltipCompon
 type StatsTab = 'automatic' | 'manual'
 
 const auth = useAuthStore()
+const appearance = inject(appearanceKey, null)
+const chartTheme = computed(() => appearance?.value.dark ? 'dark' : undefined)
+const chartDefaults = computed(() => ({
+  animation: appearance?.value.animated ?? true,
+  backgroundColor: 'transparent',
+}))
 const activeTab = ref<StatsTab>('automatic')
 const loading = ref(true)
 const error = ref('')
@@ -121,6 +128,7 @@ const eventsStatusChart = computed(() => {
   if (!stats.value) return null
   const data = stats.value.events
   return {
+    ...chartDefaults.value,
     tooltip: { trigger: 'item' },
     series: [
       {
@@ -141,6 +149,7 @@ const eventsMonthlyChart = computed(() => {
   if (!stats.value) return null
   const months = stats.value.events.monthly.map((item) => formatMonthKey(item.month))
   return {
+    ...chartDefaults.value,
     tooltip: { trigger: 'axis' },
     legend: { top: 0 },
     grid: { left: 40, right: 16, top: 40, bottom: 24 },
@@ -157,6 +166,7 @@ const eventsTypeChart = computed(() => {
   if (!stats.value) return null
   const entries = Object.entries(stats.value.events.by_type)
   return {
+    ...chartDefaults.value,
     tooltip: { trigger: 'axis' },
     grid: { left: 40, right: 16, top: 16, bottom: 24 },
     xAxis: {
@@ -164,7 +174,7 @@ const eventsTypeChart = computed(() => {
       data: entries.map(([key]) => labelEventType(key)),
     },
     yAxis: { type: 'value', minInterval: 1 },
-    series: [{ type: 'bar', data: entries.map(([, value]) => value), itemStyle: { color: '#2f6fed' } }],
+    series: [{ type: 'bar', data: entries.map(([, value]) => value), itemStyle: { color: appearance?.value.accent ?? '#87451F' } }],
   }
 })
 
@@ -172,6 +182,7 @@ const gradesChart = computed(() => {
   if (!stats.value) return null
   const entries = stats.value.grades.distribution
   return {
+    ...chartDefaults.value,
     tooltip: { trigger: 'axis' },
     grid: { left: 40, right: 16, top: 16, bottom: 24 },
     xAxis: { type: 'category', data: entries.map((item) => item.name) },
@@ -184,6 +195,7 @@ const passportsChart = computed(() => {
   if (!stats.value) return null
   const data = stats.value.passports
   return {
+    ...chartDefaults.value,
     tooltip: { trigger: 'item' },
     series: [
       {
@@ -206,6 +218,7 @@ const tenureChart = computed(() => {
   if (!stats.value) return null
   const milestones = ['10', '15', '20']
   return {
+    ...chartDefaults.value,
     tooltip: { trigger: 'axis' },
     legend: { top: 0 },
     grid: { left: 40, right: 16, top: 40, bottom: 24 },
@@ -223,7 +236,7 @@ const tenureChart = computed(() => {
   <section class="stats-page">
     <header class="card page-header">
       <div>
-        <h2>Статистика</h2>
+        
         <p>Операционные показатели по кадровым модулям</p>
       </div>
       <form v-if="activeTab === 'automatic'" class="period-form" @submit.prevent="loadStats">
@@ -324,27 +337,27 @@ const tenureChart = computed(() => {
         <div class="chart-grid">
           <article class="card chart-card">
             <header><h3>Мероприятия по статусам</h3></header>
-            <VChart v-if="eventsStatusChart" class="chart" :option="eventsStatusChart" autoresize />
+            <VChart v-if="eventsStatusChart" class="chart" :theme="chartTheme" :option="eventsStatusChart" autoresize />
           </article>
           <article class="card chart-card">
             <header><h3>Динамика мероприятий</h3></header>
-            <VChart v-if="eventsMonthlyChart" class="chart" :option="eventsMonthlyChart" autoresize />
+            <VChart v-if="eventsMonthlyChart" class="chart" :theme="chartTheme" :option="eventsMonthlyChart" autoresize />
           </article>
           <article class="card chart-card">
             <header><h3>Мероприятия по типам</h3></header>
-            <VChart v-if="eventsTypeChart" class="chart" :option="eventsTypeChart" autoresize />
+            <VChart v-if="eventsTypeChart" class="chart" :theme="chartTheme" :option="eventsTypeChart" autoresize />
           </article>
           <article class="card chart-card">
             <header><h3>Распределение грейдов</h3></header>
-            <VChart v-if="gradesChart" class="chart" :option="gradesChart" autoresize />
+            <VChart v-if="gradesChart" class="chart" :theme="chartTheme" :option="gradesChart" autoresize />
           </article>
           <article class="card chart-card">
             <header><h3>Паспорта по статусам</h3></header>
-            <VChart v-if="passportsChart" class="chart" :option="passportsChart" autoresize />
+            <VChart v-if="passportsChart" class="chart" :theme="chartTheme" :option="passportsChart" autoresize />
           </article>
           <article class="card chart-card">
             <header><h3>Награда за стаж</h3></header>
-            <VChart v-if="tenureChart" class="chart" :option="tenureChart" autoresize />
+            <VChart v-if="tenureChart" class="chart" :theme="chartTheme" :option="tenureChart" autoresize />
           </article>
         </div>
       </template>
@@ -460,7 +473,7 @@ const tenureChart = computed(() => {
 
 .stats-tab.active {
   background: var(--primary);
-  color: #2f6fed;
+  color: var(--accent);
 }
 
 .period-form {
@@ -604,3 +617,4 @@ const tenureChart = computed(() => {
   }
 }
 </style>
+

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { EventItem } from '@/types'
-import { formatLocalDate, formatMonthYearLabel, humanizeDatesInText } from '@/utils/dates'
-import { resolveEventStatus } from '@/utils/statuses'
+import { calendarEventSummary } from '@/utils/calendarEvent'
+import { formatDisplayDate, formatLocalDate, formatMonthYearLabel } from '@/utils/dates'
+import { getEventStatusMeta, resolveEventStatus } from '@/utils/statuses'
 
 const props = defineProps<{
   events: EventItem[]
@@ -17,239 +18,214 @@ const emit = defineEmits<{
 
 const weekdays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
 const todayIso = formatLocalDate(new Date())
-
 const monthLabel = computed(() => formatMonthYearLabel(props.month))
 const monthNameYear = computed(() => monthLabel.value.replace(/\sг\.$/, ''))
+const visibleLimit = 3
+
+function eventPreview(event: EventItem) {
+  const status = resolveEventStatus(event.status, event.effective_status)
+  const summary = calendarEventSummary(event)
+  const contractToday = event.event_date === todayIso &&
+    (event.event_type === 'contract' || event.event_type === 'contract_signing')
+  const overdue = status === 'overdue'
+  return {
+    ...summary,
+    tone: overdue ? 'rose' : contractToday ? 'cream' : summary.tone,
+    detail: [summary.detail, getEventStatusMeta(status).label].filter(Boolean).join(' · '),
+    overdue,
+    past: !overdue && event.event_date < todayIso,
+  }
+}
 
 const days = computed(() => {
   const year = props.month.getFullYear()
   const month = props.month.getMonth()
-  const first = new Date(year, month, 1)
-  const startOffset = (first.getDay() + 6) % 7
+  const offset = (new Date(year, month, 1).getDay() + 6) % 7
   const total = new Date(year, month + 1, 0).getDate()
-  const cells: Array<{ date: Date | null; events: EventItem[] }> = []
-
-  for (let i = 0; i < startOffset; i += 1) {
-    cells.push({ date: null, events: [] })
+  const count = Math.ceil((offset + total) / 7) * 7
+  const byDate = new Map<string, EventItem[]>()
+  for (const event of props.events) {
+    const list = byDate.get(event.event_date)
+    if (list) list.push(event)
+    else byDate.set(event.event_date, [event])
   }
 
-  for (let day = 1; day <= total; day += 1) {
-    const date = new Date(year, month, day)
+  return Array.from({ length: count }, (_, index) => {
+    const date = new Date(year, month, index - offset + 1)
     const iso = formatLocalDate(date)
-    cells.push({
-      date,
-      events: props.events.filter((event) => event.event_date === iso),
-    })
-  }
-  return cells
+    const inMonth = date.getMonth() === month
+    const events = inMonth ? byDate.get(iso) ?? [] : []
+    const previews = events.slice(0, visibleLimit).map(eventPreview)
+    const more = events.length - previews.length
+    const description = previews.map(item => item.detail)
+    if (more) description.push('Ещё ' + more)
+    return {
+      date, iso, inMonth, previews, more,
+      label: ['Открыть ' + formatDisplayDate(iso), ...description].join('. '),
+    }
+  })
 })
 
-function prevMonth() {
-  emit('changeMonth', new Date(props.month.getFullYear(), props.month.getMonth() - 1, 1))
-}
-
-function nextMonth() {
-  emit('changeMonth', new Date(props.month.getFullYear(), props.month.getMonth() + 1, 1))
-}
-
-function selectDay(date: Date) {
-  emit('selectDay', date)
-}
-
-function dayClasses(date: Date) {
-  const iso = formatLocalDate(date)
-  return {
-    selected: props.selectedDate === iso,
-    today: todayIso === iso,
-  }
-}
-
-function eventChipClasses(event: EventItem) {
-  const status = resolveEventStatus(event.status, event.effective_status)
-  const isOverdue = status === 'overdue'
-  return {
-    'event-chip--overdue': isOverdue,
-    'event-chip--past': !isOverdue && event.event_date < todayIso,
-  }
+function changeMonth(offset: number) {
+  emit('changeMonth', new Date(props.month.getFullYear(), props.month.getMonth() + offset, 1))
 }
 </script>
 
 <template>
-  <section class="calendar card">
-    <header style="padding-bottom: 1rem;">
-      <button class="btn ghost" type="button" aria-label="Предыдущий месяц" @click="prevMonth">←</button>
-      <h2>{{ monthNameYear }} <span class="year-abbr">г.</span></h2>
-      <button class="btn ghost" type="button" aria-label="Следующий месяц" @click="nextMonth">→</button>
+  <section class="calendar card" aria-label="Календарь на месяц">
+    <header>
+      <button class="btn ghost" type="button" aria-label="Предыдущий месяц" title="Предыдущий месяц" @click="changeMonth(-1)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+      </button>
+      <h2 aria-live="polite">{{ monthNameYear }} <span class="year-abbr">г.</span></h2>
+      <button class="btn ghost" type="button" aria-label="Следующий месяц" title="Следующий месяц" @click="changeMonth(1)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+      </button>
     </header>
 
-    <div class="weekdays">
-      <span v-for="day in weekdays" :key="day">{{ day }}</span>
-    </div>
-
-    <Transition name="fade" mode="out-in">
-    <div :key="monthLabel" class="grid">
-      <article
-        v-for="(cell, index) in days"
-        :key="index"
-        class="day"
-        :class="{ muted: !cell.date }"
-      >
-        <button
-          v-if="cell.date"
-          type="button"
-          class="day-button"
-          :class="dayClasses(cell.date)"
-          :aria-label="`Открыть ${formatLocalDate(cell.date)}`"
-          @click="selectDay(cell.date)"
-        >
-          <div class="day-number">{{ cell.date.getDate() }}</div>
-          <TransitionGroup name="fade" tag="div" class="events">
-            <div
-              v-for="event in cell.events.slice(0, 3)"
-              :key="event.id"
-              class="event-chip"
-              :class="eventChipClasses(event)"
-            >
-              {{ humanizeDatesInText(event.title) }}
+    <div class="calendar-scroll">
+      <div class="month-sheet">
+        <div class="weekdays">
+          <span v-for="day in weekdays" :key="day">{{ day }}</span>
+        </div>
+        <Transition name="fade" mode="out-in">
+          <div :key="monthLabel" class="grid">
+            <div v-for="cell in days" :key="cell.iso" class="day" :class="{ muted: !cell.inMonth }">
+              <button
+                v-if="cell.inMonth"
+                type="button"
+                class="day-button"
+                :class="{ selected: selectedDate === cell.iso, today: todayIso === cell.iso }"
+                :aria-current="todayIso === cell.iso ? 'date' : undefined"
+                :aria-pressed="selectedDate === cell.iso"
+                :aria-label="cell.label"
+                @click="emit('selectDay', cell.date)"
+              >
+                <time class="day-number" :datetime="cell.iso">{{ cell.date.getDate() }}</time>
+                <span v-for="item in cell.previews" :key="item.id" class="event-chip" :data-tone="item.tone"
+                  :class="{ 'event-chip--overdue': item.overdue, 'event-chip--past': item.past }" :title="item.detail">
+                  <span class="marker" aria-hidden="true">{{ item.overdue ? '!' : '' }}</span>
+                  <span class="chip-title">{{ item.title }}</span>
+                  <span v-if="item.person" class="chip-person">{{ item.person }}</span>
+                </span>
+                <span v-if="cell.more" class="more">+{{ cell.more }}</span>
+              </button>
+              <time v-else class="day-number" :datetime="cell.iso" aria-hidden="true">{{ cell.date.getDate() }}</time>
+            </div>
           </div>
-          </TransitionGroup>
-          <span v-if="cell.events.length > 3" class="more">+{{ cell.events.length - 3 }}</span>
-        </button>
-      </article>
+        </Transition>
+      </div>
     </div>
-    </Transition>
   </section>
 </template>
 
 <style scoped>
 .calendar {
-  padding: 1rem;
-  padding-top: 2rem;
-}
-
-header {
+  --line: color-mix(in srgb, var(--muted) 27%, var(--surface));
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 1rem;
+  flex-direction: column;
+  padding: 20px 10px 10px;
+  height: 100%;
+  min-width: 0;
 }
-
-header h2 {
-  margin: 0;
-  text-transform: none;
-}
-
-.year-abbr {
-  text-transform: none;
-}
-
-.weekdays,
-.grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 0.5rem;
-  margin-bottom: 10px;
-}
-
-.weekdays span {
-  text-align: center;
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-
-.day {
-  min-height: 110px;
-}
-
-.day.muted {
-  opacity: 0.35;
-}
-
-.day-button {
+header { display: flex; align-items: center; gap: 16px; margin: 0 4px 24px; }
+header h2 { margin: 0; font-size: 26px; line-height: 32px; letter-spacing: -.5px; text-align: center; }
+header button { flex: none; display: grid; place-items: center; width: 46px; height: 40px; padding: 0; }
+header svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.calendar-scroll { overflow-x: auto; display: flex; flex: 1; }
+.month-sheet {
+  display: flex;
+  flex-direction: column;
+  min-width: 756px;
   width: 100%;
-  min-height: 110px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: 0.45rem;
-  background: #fcfdff;
-  text-align: left;
-  transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition);
-  display: flex;
-  justify-content: flex-start;
-}
-
-.day-button:hover,
-.day-button.selected {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow);
-  border-color: var(--accent);
-}
-
-.day-button:active {
-  transform: translateY(0) scale(0.98);
-}
-
-.event-chip {
-  transition: transform var(--transition);
-}
-
-.day-button:hover .event-chip {
-  transform: translateX(2px);
-}
-
-.day-button.selected {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-
-.day-button.today .day-number {
-  color: var(--accent);
-  font-weight: 700;
-}
-
-.day-number {
-  font-size: 0.85rem;
-  color: var(--muted);
-  margin-bottom: 0.35rem;
-  margin-left: 5px;
-}
-
-.events {
-  display: grid;
-  gap: 0.25rem;
-  align-content: start;
-  
-}
-.event-chip {
-  font-size: 0.72rem;
-  padding: 0.25rem 0.35rem;
-  border-radius: var(--radius-sm);
-  background: var(--accent-soft);
-  color: var(--accent);
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  height: fit-content;
-  margin-left: 10px;
-
+  border: 1px solid var(--line);
+  border-radius: 9px;
 }
-
-.event-chip--past {
-  background: #eef1f4;
-  color: var(--muted);
-  opacity: 0.62;
+.weekdays, .grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--line);
 }
-
-.event-chip--overdue {
-  background: #fdecec;
-  color: #b42318;
-  font-weight: 600;
+.weekdays { border-bottom: 1px solid var(--line); }
+.weekdays span { padding: 12px 0; text-align: center; font-size: 17px; font-weight: 700; background: var(--surface); }
+.grid { flex: 1; grid-auto-rows: minmax(clamp(100px, 12.5vh, 120px), auto); }
+.day { container-type: inline-size; display: grid; min-width: 0; background: var(--surface); }
+.day-button, .day.muted { padding: 6px 5px 7px; }
+.day-button {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  border: 0;
+  text-align: left;
+  background: transparent;
+  color: var(--text);
+  transition: box-shadow var(--transition), background-color var(--transition);
 }
-
-.more {
-  display: inline-block;
-  margin-top: 0.25rem;
-  font-size: 0.72rem;
-  color: var(--muted);
+.day-number { display: block; padding-left: 7px; font-size: 18px; font-weight: 600; line-height: 24px; }
+.day.muted { color: color-mix(in srgb, var(--muted) 68%, var(--surface)); }
+.day-button:hover:not(.today) { background: color-mix(in srgb, var(--accent-soft) 46%, var(--surface)); }
+.day-button.selected:not(.today) { box-shadow: inset 0 0 0 2px var(--accent); border-radius: 7px; }
+.day-button:focus-visible { outline-offset: -3px; }
+.day-button.today {
+  background: linear-gradient(155deg, var(--day-start), var(--day-selected) 32%, var(--day-end));
+  border-radius: 8px;
+  padding: 8px clamp(3px, 50cqi - 50px, 7px);
+  color: white;
+  outline-color: white;
+}
+.today .day-number { font-size: 20px; font-weight: 700; }
+.event-chip {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr);
+  align-items: center;
+  gap: 1px 5px;
+  width: 100%;
+  padding: 6px;
+  border-radius: 7px;
+  color: var(--text);
+  background: var(--chip-bg, var(--accent-soft));
+  font-size: 13px;
+  line-height: 16px;
+}
+.event-chip[data-tone="cream"] { --chip-bg: #fcf0df; --dot: #c48d50; }
+.event-chip[data-tone="gray"] { --chip-bg: #eceff1; --dot: #9f9f9f; }
+.event-chip[data-tone="rose"] { --chip-bg: #fee5e4; --dot: #bc655a; }
+html[data-theme="dark"] .event-chip[data-tone="cream"] { --chip-bg: var(--warning-soft); --dot: #eeb674; }
+html[data-theme="dark"] .event-chip[data-tone="gray"] { --chip-bg: var(--neutral-soft); --dot: #b2b9c4; }
+html[data-theme="dark"] .event-chip[data-tone="rose"] { --chip-bg: var(--danger-soft); --dot: #f4968a; }
+.marker {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--dot, color-mix(in srgb, var(--accent) 70%, var(--highlight)));
+}
+.chip-title, .chip-person { grid-column: 2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip-title { font-weight: 600; letter-spacing: -.2px; }
+.chip-person { font-size: 12px; }
+.event-chip--past { background: var(--chip-bg, var(--neutral-soft)); color: var(--muted); }
+.event-chip--past .marker { background: var(--dot, var(--muted)); }
+.event-chip--overdue .marker {
+  width: 11px;
+  height: 11px;
+  background: var(--danger);
+  color: var(--surface);
+  text-align: center;
+  font: bold 10px/11px system-ui, sans-serif;
+}
+.more { padding-left: 7px; font-size: 12px; font-weight: 600; }
+.today .more { align-self: flex-start; padding: 1px 7px; background: var(--day-end); border-radius: 6px; }
+@container (max-width: 125px) {
+  .day-button { padding-inline: 3px; }
+  .event-chip { padding-inline: 3px; column-gap: 3px; }
+  .chip-person { letter-spacing: -.2px; }
+}
+@container (max-width: 460px) {
+  .calendar { padding-top: 12px; }
+  header { gap: 6px; margin: 0 0 12px; justify-content: space-between; }
+  header h2 { font-size: 18px; line-height: 22px; }
+  header button { width: 40px; }
 }
 </style>

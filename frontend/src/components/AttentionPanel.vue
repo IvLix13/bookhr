@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { formatShortDate, humanizeDatesInText } from '@/utils/dates'
 import EventDetailModal from '@/components/EventDetailModal.vue'
 import PageState from '@/components/PageState.vue'
 import { api } from '@/api/client'
@@ -20,6 +21,8 @@ withDefaults(
 
 const emit = defineEmits<{
   changed: []
+  total: [value: number | null]
+  eventOpen: [value: boolean]
 }>()
 
 const ATTENTION_LIMIT = 12
@@ -56,7 +59,7 @@ const categoryLabels: Record<string, string> = {
   contracts: 'Договоры',
   passports: 'Паспорта',
   grades: 'Грейды',
-  tenure: 'стаж',
+  tenure: 'Награды за стаж',
 }
 
 const categoryOrder = ['events', 'contracts', 'passports', 'grades', 'tenure'] as const
@@ -92,37 +95,37 @@ function severityClass(severity: BackendAttentionItem['severity']): string {
   }
 }
 
-async function loadAttentionAll() {
-  selectedCategory.value = null
-  await resource.execute(async () => {
-    const data = (await api.attention({ limit: ATTENTION_LIMIT })) as AttentionPayload
-    chipCounts.value = data.counts
-    return data
-  })
-}
+let revision = 0
 
-async function loadAttentionCategory(category: string) {
+async function fetchAttention(category: string | null, refreshSummary = false) {
+  const current = ++revision
   selectedCategory.value = category
   await resource.execute(async () => {
+    let all: AttentionPayload | undefined
+    if (!category || refreshSummary) {
+      try {
+        all = (await api.attention({ limit: ATTENTION_LIMIT })) as AttentionPayload
+      } catch (error) {
+        if (current === revision) emit('total', null)
+        throw error
+      }
+      if (current === revision) {
+        chipCounts.value = all.counts
+        emit('total', all.total)
+      }
+    }
+    if (!category && all) return all
     const filtered = (await api.attention({
       limit: ATTENTION_CATEGORY_LIMIT,
-      categories: category,
+      categories: category ?? undefined,
     })) as AttentionPayload
-    return {
-      total: chipCounts.value[category] ?? filtered.total,
-      counts: chipCounts.value,
-      items: filtered.items,
-    }
-  })
+    return { ...filtered, counts: chipCounts.value }
+  }).catch(() => undefined)
 }
 
-async function loadAttention() {
-  if (selectedCategory.value) {
-    await loadAttentionCategory(selectedCategory.value)
-    return
-  }
-  await loadAttentionAll()
-}
+function loadAttentionAll() { return fetchAttention(null) }
+function loadAttentionCategory(category: string) { return fetchAttention(category) }
+function loadAttention() { return fetchAttention(selectedCategory.value, true) }
 
 async function toggleCategoryFilter(category: string) {
   if (selectedCategory.value === category) {
@@ -139,6 +142,7 @@ function isCategoryActive(category: string): boolean {
 function openAttentionItem(item: BackendAttentionItem) {
   const eventId = attentionEventId(item)
   if (eventId != null) {
+    emit('eventOpen', true)
     openEventId.value = eventId
     return
   }
@@ -147,6 +151,7 @@ function openAttentionItem(item: BackendAttentionItem) {
 
 function closeEventModal() {
   openEventId.value = null
+  emit('eventOpen', false)
 }
 
 async function onEventChanged() {
@@ -158,7 +163,8 @@ onMounted(() => {
   void loadAttentionAll()
 })
 
-defineExpose({ reload: loadAttention })
+onBeforeUnmount(() => { revision++; resource.reset() })
+defineExpose({ reload: loadAttention, isBusy: resource.isBusy })
 </script>
 
 <template>
@@ -166,7 +172,7 @@ defineExpose({ reload: loadAttention })
     <header class="attention-header">
       <div>
         <h3 v-if="!embedded">Требует внимания</h3>
-        <p v-if="summary">
+        <p v-if="summary && !resource.error.value">
           {{
             selectedCategory
               ? `Показано: ${items.length} · ${categoryLabel(selectedCategory)}`
@@ -177,9 +183,10 @@ defineExpose({ reload: loadAttention })
       <button
         type="button"
         class="btn ghost"
+        aria-label="Обновить задачи"
         style="border: none; background: none;"
         :disabled="resource.isBusy()"
-        @click="loadAttentionAll()"
+        @click="loadAttention()"
       >
         <Refresh></Refresh>
       </button>
@@ -189,7 +196,7 @@ defineExpose({ reload: loadAttention })
       :loading="resource.isLoading()"
       :refreshing="resource.isRefreshing()"
       :error="resource.error.value"
-      :empty="!resource.isBusy() && !items.length"
+      
       :empty-text="
         selectedCategory
           ? `Нет задач в категории «${categoryLabel(selectedCategory)}»`
@@ -203,6 +210,7 @@ defineExpose({ reload: loadAttention })
         name="list"
         class="attention-counts"
       >
+        <button type="button" key="all" class="count-chip" :class="{ active: !selectedCategory }" :aria-pressed="!selectedCategory" @click="loadAttentionAll()">Все</button>
         <button
           v-for="(count, key) in orderedCounts"
           :key="key"
@@ -210,6 +218,7 @@ defineExpose({ reload: loadAttention })
           class="count-chip"
           :class="{ active: isCategoryActive(String(key)) }"
           :aria-pressed="isCategoryActive(String(key))"
+          :disabled="resource.isBusy()"
           @click="toggleCategoryFilter(String(key))"
         >
           <span class="count-label">{{ categoryLabel(String(key)) }}</span>
@@ -217,6 +226,7 @@ defineExpose({ reload: loadAttention })
         </button>
       </TransitionGroup>
 
+      <p v-if="!resource.isBusy() && !items.length">{{ selectedCategory ? `Нет задач в категории «${categoryLabel(selectedCategory)}»` : 'Нет срочных задач' }}</p>
       <TransitionGroup tag="ul" name="list" class="attention-list">
         <li v-for="item in items" :key="attentionItemKey(item)" class="attention-item">
           <button
@@ -226,14 +236,14 @@ defineExpose({ reload: loadAttention })
             @click="openAttentionItem(item)"
           >
             <div class="attention-main">
-              <strong>{{ item.title }}</strong>
+              <strong>{{ humanizeDatesInText(item.title) }}</strong>
               <p v-if="item.subtitle">{{ item.subtitle }}</p>
             </div>
             <div class="attention-meta">
               <span class="badge" :class="severityClass(item.severity)">
                 {{ categoryLabel(item.category) }}
               </span>
-              <time v-if="item.due_date">{{ item.due_date }}</time>
+              <time v-if="item.due_date">{{ formatShortDate(item.due_date) }}</time>
             </div>
           </button>
         </li>
@@ -297,7 +307,7 @@ defineExpose({ reload: loadAttention })
   padding: 0.25rem 0.65rem;
   font-size: 0.85rem;
   background: transparent;
-  color: gray;
+  color: var(--muted);
   font: inherit;
   cursor: pointer;
   transition: background var(--transition), transform var(--transition),
@@ -308,7 +318,7 @@ defineExpose({ reload: loadAttention })
   background: var(--accent-soft);
   border-color: var(--accent-border, var(--accent));
   transform: translateY(-1px);
-  color: #2f6fed;
+  color: var(--accent);
 }
 
 .count-chip.active {
@@ -359,12 +369,13 @@ defineExpose({ reload: loadAttention })
   font-size: 0.9rem;
 }
 
+.attention-main { min-width:0; overflow-wrap:anywhere; }
 .attention-meta {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 0.35rem;
-  white-space: nowrap;
+  white-space: normal; text-align:right;
 }
 
 .attention-meta time {
@@ -388,3 +399,4 @@ strong {
   font-weight: 600 !important;
 }
 </style>
+

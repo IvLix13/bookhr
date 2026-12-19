@@ -76,7 +76,7 @@ describe('ContractsView', () => {
     document.body.innerHTML = ''
   })
 
-  async function mountView(role: 'admin' | 'hr' | 'viewer' = 'hr') {
+  async function mountView(role: 'admin' | 'hr' | 'viewer' = 'hr', q?: string) {
     const auth = useAuthStore()
     auth.user = {
       id: 1,
@@ -91,7 +91,7 @@ describe('ContractsView', () => {
         { path: '/events', name: 'events', component: { template: '<div />' } },
       ],
     })
-    await router.push({ name: 'contracts' })
+    await router.push({ name: 'contracts', query: { q } })
     await router.isReady()
     const pushSpy = vi.spyOn(router, 'push')
 
@@ -103,8 +103,19 @@ describe('ContractsView', () => {
       },
     })
     await flushPromises()
-    return { wrapper, pushSpy }
+    return { wrapper, pushSpy, router }
   }
+
+  it('uses the selected global search result on entry and within the open contracts view', async () => {
+    const { wrapper, router } = await mountView('hr', 'Иванов')
+    expect(contracts).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ q: 'Иванов' }))
+    await router.push({ name: 'contracts', query: { q: 'Петров' } })
+    await flushPromises()
+    expect(contracts).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'Петров' }))
+    expect(wrapper.get('.data-table-search').element).toHaveProperty('value', 'Петров')
+    wrapper.unmount()
+    localStorage.clear()
+  })
 
   it('opens the renewal report in a modal without leaving the contracts tab', async () => {
     const { wrapper, pushSpy } = await mountView()

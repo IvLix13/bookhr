@@ -24,20 +24,20 @@ const table = useServerTable<PassportRow>({
 })
 
 const columns: ColumnDef<PassportRow>[] = [
-  { key: 'full_name', label: 'ФИО' },
+  { key: 'full_name', label: 'ФИО', emphasis: true },
   {
-    key: 'valid_from', label: 'Дата выдачи / начала действия',
+    key: 'valid_from', label: 'Дата выдачи / начала действия', nowrap: true,
     format: (value) => formatShortDate(value as string | null),
   },
   {
     key: 'valid_until',
-    label: 'Действителен до',
+    label: 'Действителен до', nowrap: true,
     getValue: (row) => row.valid_until,
     format: (value) => formatShortDate(value as string | null),
   },
   {
     key: 'days_left',
-    label: 'Осталось дней',
+    label: 'Осталось дней', align: 'right',
     getValue: (row) => row.days_left,
     format: (value) => (value == null ? '—' : String(value)),
   },
@@ -62,12 +62,7 @@ function onQueryUpdate(patch: Partial<TableQueryState>) {
 
 <template>
   <section class="card page">
-    <header class="page-header">
-      <h2>Паспорта</h2>
-      <button class="btn ghost passport-action" type="button" :disabled="table.loading.value || table.refreshing.value" @click="table.reload()">
-        <Refresh :size="20" /> Обновить
-      </button>
-    </header>
+    
     <PageState
       :error="table.error.value"
       @retry="table.reload()"
@@ -80,8 +75,6 @@ function onQueryUpdate(patch: Partial<TableQueryState>) {
         row-key="person_uuid"
         :loading="table.loading.value"
         :total="table.total.value"
-        :page="table.query.value.page"
-        :per-page="table.query.value.per_page"
         :sort-key="table.query.value.sort"
         :sort-dir="table.query.value.direction"
         :search="table.query.value.q"
@@ -89,6 +82,11 @@ function onQueryUpdate(patch: Partial<TableQueryState>) {
         search-placeholder="Поиск по паспортам..."
         @update:query="onQueryUpdate"
       >
+      <template #toolbar-actions>
+        <button class="btn ghost passport-action" type="button" :disabled="table.loading.value || table.refreshing.value" @click="table.reload()">
+        <Refresh :size="20" /> Обновить
+      </button>
+      </template>
         <template #cell-status="{ row }">
           <StatusBadge
             :label="getPassportStatusMeta(row.status).label"
@@ -114,3 +112,4 @@ function onQueryUpdate(patch: Partial<TableQueryState>) {
 .page-header h2 { margin-top: 0.5rem; }
 .passport-action { display: inline-flex; align-items: center; gap: 5px; }
 </style>
+

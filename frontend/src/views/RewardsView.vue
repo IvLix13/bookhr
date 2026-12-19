@@ -10,7 +10,6 @@ import { useServerTable } from '@/composables/useServerTable'
 import type { ColumnDef } from '@/composables/useDataTable'
 import type { Paginated, RewardRow, RewardStatistics, TableQueryState } from '@/types'
 import { formatShortDate } from '@/utils/dates'
-import { MODULE_LABELS } from '@/utils/labels'
 import { getRewardStatusMeta } from '@/utils/statuses'
 import type { RewardStatus } from '@/utils/statuses'
 import { useAuthStore } from '@/stores/auth'
@@ -51,7 +50,7 @@ const table = useServerTable<RewardRow>({
 })
 
 const columns: ColumnDef<RewardRow>[] = [
-  { key: 'full_name', label: 'ФИО' },
+  { key: 'full_name', label: 'ФИО', emphasis: true },
   { key: 'reward_type', label: 'Вид поощрения' },
   {
     key: 'status',
@@ -61,7 +60,7 @@ const columns: ColumnDef<RewardRow>[] = [
   },
   {
     key: 'status_changed_date',
-    label: 'Дата изменения',
+    label: 'Дата изменения', nowrap: true,
     getValue: (row) => row.status_changed_date ?? row.updated_at?.slice(0, 10) ?? null,
     format: (value) => formatShortDate(value as string | null),
   },
@@ -72,7 +71,7 @@ const columns: ColumnDef<RewardRow>[] = [
   },
   {
     key: 'delivered_date',
-    label: 'Дата вручения',
+    label: 'Дата вручения', nowrap: true,
     getValue: (row) => row.delivered_date,
     format: (value) => formatShortDate(value as string | null),
   },
@@ -156,11 +155,7 @@ async function confirmDelete() {
   try {
     await api.deleteReward(reward.id)
     deleteTarget.value = null
-    if (table.rows.value.length === 1 && table.query.value.page > 1) {
-      table.setPage(table.query.value.page - 1)
-    } else {
-      await table.reload()
-    }
+    await table.reload()
   } catch (err) {
     deleteError.value = normalizeError(err)
   } finally {
@@ -229,20 +224,7 @@ async function downloadPersonalizedExport() {
 
 <template>
   <section class="card page">
-    <header class="page-header">
-      <h2>{{ MODULE_LABELS.rewards }}</h2>
-      <div class="header-actions">
-        <button class="btn secondary" style="display: flex; align-items: center; gap: 5px;" type="button" @click="openStatistics"><Stat></Stat> Статистика</button>
-        <button
-          v-if="auth.canEdit()"
-          class="btn"
-          type="button"
-          @click="openCreate"
-        >
-          + Добавить новое поощрение
-        </button>
-      </div>
-    </header>
+    
 
     <PageState
       :loading="table.loading.value"
@@ -259,8 +241,6 @@ async function downloadPersonalizedExport() {
         row-key="id"
         :loading="table.loading.value"
         :total="table.total.value"
-        :page="table.query.value.page"
-        :per-page="table.query.value.per_page"
         :sort-key="table.query.value.sort"
         :sort-dir="table.query.value.direction"
         :search="table.query.value.q"
@@ -270,6 +250,17 @@ async function downloadPersonalizedExport() {
         search-placeholder="Поиск по поощрениям..."
         @update:query="onQueryUpdate"
       >
+      <template #toolbar-actions>
+        <button class="btn secondary" style="display: flex; align-items: center; gap: 5px;" type="button" @click="openStatistics"><Stat></Stat> Статистика</button>
+<button
+          v-if="auth.canEdit()"
+          class="btn"
+          type="button"
+          @click="openCreate"
+        >
+          + Добавить новое поощрение
+        </button>
+      </template>
         <template #cell-status="{ row }">
           <StatusBadge style="text-align: center;"
             :label="getRewardStatusMeta(row.status).label"
@@ -445,7 +436,7 @@ async function downloadPersonalizedExport() {
 }
 
 .delete-confirm {
-  background: var(--danger);
+  background: var(--danger-fill);
   border-color: var(--danger);
   color: #fff;
 }
@@ -537,3 +528,4 @@ async function downloadPersonalizedExport() {
   display: none;
 }
 </style>
+

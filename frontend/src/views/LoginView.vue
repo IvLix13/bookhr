@@ -68,7 +68,8 @@ async function submit() {
 <template>
   <div class="login-page">
     <div class="card login-card">
-      <h1>Учет кадровых событий</h1>
+      <div class="login-brand"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-3-2-6-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1Z"/><path d="M12 6v14"/></svg><h1>BookHR</h1></div>
+      <p class="login-description">Учет кадровых событий</p>
       <p>Вход в систему</p>
       <p v-if="configLoading">Загрузка…</p>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
@@ -139,4 +140,12 @@ input {
   color: var(--danger);
   margin: 0;
 }
+
+.login-page { background:radial-gradient(ellipse at top left,#F2C194 0%,var(--bg) 50%); }
+.login-card { padding:32px; gap:12px; }
+.login-brand { display:flex; align-items:center; gap:12px; color:var(--accent); }
+.login-brand h1 { font-size:36px; line-height:44px; margin:0; }
+.login-card p { margin:0; }
+.login-description { color:var(--muted); }
 </style>
+

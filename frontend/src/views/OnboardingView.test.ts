@@ -42,7 +42,7 @@ beforeEach(() => {
   mock.role = 'hr'
   mock.fullName = 'HR User'
   mock.columns.mockResolvedValue([{ ...column }])
-  mock.plans.mockResolvedValue({ items: [{ id: 1, employment_id: 2, full_name: 'Иванов', grade: 'Junior', employment_status: 'active', hire_date: '2020-01-01', curator_name: null, version: 1, cells: { '1': { ...cell } } }], page: 1, per_page: 25, total: 1, pages: 1 })
+  mock.plans.mockResolvedValue({ items: [{ id: 1, employment_id: 2, full_name: 'Иванов', grade: 'Junior', employment_status: 'active', hire_date: '2020-01-01', curator_name: null, version: 1, cells: { '1': { ...cell } } }], page: 1, per_page: 200, total: 1, pages: 1 })
   mock.plan.mockImplementation(async (id) => {
     const result = await mock.plans.mock.results.at(-1)?.value
     return result.items.find((plan: { id: number }) => plan.id === id) ?? result.items[0]
@@ -68,25 +68,28 @@ describe('Onboarding cards', () => {
     expect(wrapper.get('.progress-segment.overdue').attributes('style')).toContain('width: 100%')
     expect(wrapper.get('.progress-track').attributes('aria-valuenow')).toBe('0')
   })
-  it('returns to the last valid page after deleting its final plan and preserves search', async () => {
+  it('shows all matching plans together and preserves search after deletion', async () => {
     const first = { id: 1, full_name: 'Иванов', cells: {} }
     const second = { id: 2, full_name: 'Иванов Второй', cells: {} }
-    mock.plans.mockResolvedValueOnce({ items: [first], total: 26, pages: 2 })
-      .mockResolvedValueOnce({ items: [second], total: 26, pages: 2 })
-      .mockResolvedValueOnce({ items: [], total: 25, pages: 1 })
-      .mockResolvedValueOnce({ items: [first], total: 25, pages: 1 })
+    mock.plans.mockResolvedValueOnce({ items: [first], total: 1, pages: 1 })
+      .mockResolvedValueOnce({ items: [first], total: 2, pages: 2, page: 1 })
+      .mockResolvedValueOnce({ items: [second], total: 2, pages: 2, page: 2 })
+      .mockResolvedValueOnce({ items: [first], total: 1, pages: 1 })
     const wrapper = mount(OnboardingView, { global: { stubs: { teleport: true } } })
     await flushPromises()
-    await wrapper.get('input[aria-label="Поиск планов по ФИО"]').setValue('Иванов')
-    await wrapper.findAll('button').find(b => b.text() === 'Далее')!.trigger('click')
+    await wrapper.get('input[aria-label="Поиск планов"]').setValue('Иванов')
+    await wrapper.get('form').trigger('submit')
     await flushPromises()
-    await wrapper.get('.expand-button').trigger('click')
+    expect(wrapper.findAll('.plan-card')).toHaveLength(2)
+    expect(wrapper.text()).not.toContain('Далее')
+    await wrapper.findAll('.expand-button')[1]!.trigger('click')
     await flushPromises()
     wrapper.getComponent(OnboardingPlanModal).vm.$emit('deleted')
     await flushPromises()
-    expect(mock.plans).toHaveBeenLastCalledWith({ page: 1, per_page: 25, q: 'Иванов' })
+    expect(mock.plans).toHaveBeenLastCalledWith({ page: 1, per_page: 200, q: 'Иванов' })
     expect(wrapper.findComponent(OnboardingPlanModal).exists()).toBe(false)
-    expect(wrapper.text()).toContain('Всего: 25')
+    expect(wrapper.text()).toContain('Всего: 1')
+    expect(wrapper.findAll('.plan-card')).toHaveLength(1)
   })
   it('renders employee cards and expands the selected plan to edit its stages', async () => {
     mock.columns.mockResolvedValueOnce([column, { ...column, id: 2, title: 'Пропуск', field_type: 'checkbox' }, { ...column, id: 3, title: 'Архив', is_archived: true }])
@@ -182,11 +185,11 @@ describe('Onboarding cards', () => {
   it('searches plans and opens the creation wizard', async () => {
     const wrapper = mount(OnboardingView, { global: { stubs: { teleport: true } } })
     await flushPromises()
-    await wrapper.get('input[aria-label="Поиск планов по ФИО"]').setValue('Иванов')
+    await wrapper.get('input[aria-label="Поиск планов"]').setValue('Иванов')
     await wrapper.get('form').trigger('submit')
     await flushPromises()
-    expect(mock.plans).toHaveBeenLastCalledWith({ q: 'Иванов', page: 1, per_page: 25 })
-    await wrapper.findAll('button').find(b => b.text() === 'Создать план')!.trigger('click')
+    expect(mock.plans).toHaveBeenLastCalledWith({ q: 'Иванов', page: 1, per_page: 200 })
+    await wrapper.findAll('button').find(b => b.text().includes('Создать план'))!.trigger('click')
     expect(mock.push).toHaveBeenCalledWith({ name: 'onboarding-create' })
     expect(mock.createPlan).not.toHaveBeenCalled()
 

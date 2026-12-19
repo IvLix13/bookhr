@@ -7,7 +7,6 @@ import { api } from '@/api/client'
 import { useServerTable } from '@/composables/useServerTable'
 import type { ColumnDef } from '@/composables/useDataTable'
 import type { Paginated, TableQueryState, TenureRow } from '@/types'
-import { MODULE_LABELS } from '@/utils/labels'
 import { formatShortDate } from '@/utils/dates'
 import { useAuthStore } from '@/stores/auth'
 import Edit from '@/components/icons/Edit.vue'
@@ -67,10 +66,10 @@ function makeAwardColumn(years: AwardYears, label: string): ColumnDef<TenureRow>
 }
 
 const columns: ColumnDef<TenureRow>[] = [
-  { key: 'full_name', label: 'ФИО' },
+  { key: 'full_name', label: 'ФИО', emphasis: true },
   {
     key: 'tenure_years',
-    label: 'Выслуга (всего)',
+    label: 'Выслуга (всего)', align: 'right',
     getValue: (row) => row.tenure_years,
     format: (value) => `${value} лет`,
   },
@@ -105,7 +104,7 @@ async function handleSaved() {
 
 <template>
   <section class="card page" style="padding-top: 1.7rem;">
-    <header><h2>{{ MODULE_LABELS.awards }}</h2></header>
+    
 
     <TenureAwardEditForm
       v-if="auth.canEdit() && editing"
@@ -129,8 +128,6 @@ async function handleSaved() {
         :row-key="(row) => row.employment_id"
         :loading="table.loading.value"
         :total="table.total.value"
-        :page="table.query.value.page"
-        :per-page="table.query.value.per_page"
         :sort-key="table.query.value.sort"
         :sort-dir="table.query.value.direction"
         :search="table.query.value.q"
@@ -183,7 +180,7 @@ header h2 {
 }
 
 :deep(.award-cell-received) {
-  background: #e8f7ef;
+  background: var(--success-soft);
 }
 
 .award-cell {
@@ -199,3 +196,4 @@ header h2 {
   line-height: 1;
 }
 </style>
+

@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { createMemoryHistory, createRouter } from 'vue-router'
+import { api } from '@/api/client'
 import CalendarFeedPanel from '@/components/CalendarFeedPanel.vue'
 import type { EventItem } from '@/types'
 
@@ -33,43 +33,16 @@ const sampleEvents: EventItem[] = [
 ]
 
 describe('CalendarFeedPanel', () => {
-  it('switches between attention and upcoming panels', async () => {
-    const router = createRouter({
-      history: createMemoryHistory(),
-      routes: [
-        { path: '/', name: 'calendar', component: { template: '<div />' } },
-        { path: '/events', name: 'events', component: { template: '<div />' } },
-      ],
-    })
-    await router.push({ name: 'calendar' })
-    await router.isReady()
-
+  it('shows current date and upcoming events without requesting attention', async () => {
     const wrapper = mount(CalendarFeedPanel, {
-      props: {
-        events: sampleEvents,
-      },
-      global: {
-        plugins: [router],
-        stubs: {
-          RouterLink: {
-            template: '<a><slot /></a>',
-          },
-          EventDetailModal: true,
-        },
-      },
+      props: { events: sampleEvents },
+      global: { stubs: { EventDetailModal: true } },
     })
-
-    const tabs = wrapper.findAll('[role="tab"]')
-    expect(tabs).toHaveLength(2)
-    expect(tabs[0].attributes('aria-selected')).toBe('true')
-    expect(wrapper.find('#feed-panel-attention').attributes('hidden')).toBeUndefined()
-    expect(wrapper.find('#feed-panel-upcoming').attributes('hidden')).toBeDefined()
-
-    await tabs[1].trigger('click')
-
-    expect(tabs[1].attributes('aria-selected')).toBe('true')
-    expect(wrapper.find('#feed-panel-attention').attributes('hidden')).toBeDefined()
-    expect(wrapper.find('#feed-panel-upcoming').attributes('hidden')).toBeUndefined()
+    expect(wrapper.find('.date-number').text()).toBe(String(new Date().getDate()))
+    expect(wrapper.text()).toContain('Ближайшие события')
     expect(wrapper.text()).toContain('Test event')
+    expect(wrapper.text()).not.toContain('Требует внимания')
+    expect(wrapper.findAll('[role="tab"]')).toHaveLength(0)
+    expect(api.attention).not.toHaveBeenCalled()
   })
 })

@@ -12,7 +12,7 @@ import { useToast } from '@/composables/useToast'
 import type { ColumnDef } from '@/composables/useDataTable'
 import type { EventItem, Paginated, TableQueryState } from '@/types'
 import { formatLocalDate, formatShortDate } from '@/utils/dates'
-import { MODULE_LABELS, labelEventSource, labelEventType } from '@/utils/labels'
+import { MODULE_LABELS, labelEventType } from '@/utils/labels'
 import { getEventStatusMeta, resolveEventStatus } from '@/utils/statuses'
 import { useAuthStore } from '@/stores/auth'
 import Chekmark from '@/components/icons/Chekmark.vue'
@@ -26,6 +26,7 @@ const completingId = ref<number | null>(null)
 
 const table = useServerTable<EventItem>({
   tableId: 'events',
+  paginate: true,
   schemaVersion: 3,
   fetcher: (params) => api.events(params) as Promise<Paginated<EventItem>>,
   defaultSort: { key: 'planned_nearest', direction: 'asc' },
@@ -72,17 +73,17 @@ const createOpen = computed(() => auth.canEdit() && route.query.create === '1')
 const createInitialDate = formatLocalDate(new Date())
 
 const columns: ColumnDef<EventItem>[] = [
-  { key: 'title', label: 'Название' },
+  { key: 'title', label: 'Название', emphasis: true },
   {
     key: 'event_date',
-    label: 'Дата',
+    label: 'Дата', nowrap: true,
     sortKey: 'planned_nearest',
     getValue: (row) => row.event_date,
     format: (value) => formatShortDate(value as string | null),
   },
   {
     key: 'employee_name',
-    label: 'Сотрудник',
+    label: 'Сотрудник', emphasis: true,
     getValue: (row) => row.employee_name ?? '—',
   },
   {
@@ -194,17 +195,7 @@ async function onCreated() {
 
 <template>
   <section class="card page">
-    <header class="page-header">
-      <h2>Мероприятия</h2>
-      <button
-        v-if="auth.canEdit()"
-        class="btn"
-        type="button"
-        @click="openCreate"
-      >
-        {{ MODULE_LABELS.eventCreate }}
-      </button>
-    </header>
+    
     <PageState
       :loading="table.loading.value"
       :refreshing="table.refreshing.value"
@@ -215,6 +206,7 @@ async function onCreated() {
       <DataTable
         mode="server"
         table-id="events"
+        :paginate="table.paginate"
         :columns="columns"
         :rows="table.rows.value"
         row-key="id"
@@ -233,6 +225,16 @@ async function onCreated() {
         @update:query="onQueryUpdate"
         @row-click="onRowClick"
       >
+      <template #toolbar-actions>
+        <button
+        v-if="auth.canEdit()"
+        class="btn"
+        type="button"
+        @click="openCreate"
+      >
+        {{ MODULE_LABELS.eventCreate }}
+      </button>
+      </template>
         <template #cell-status="{ row }">
           <StatusBadge
             :label="getEventStatusMeta(resolveEventStatus(row.status, row.effective_status)).label"
@@ -338,3 +340,4 @@ async function onCreated() {
   margin: 0;
 }
 </style>
+

@@ -1,128 +1,33 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import AttentionPanel from '@/components/AttentionPanel.vue'
 import UpcomingPanel from '@/components/UpcomingPanel.vue'
 import type { EventItem } from '@/types'
-
-defineProps<{
-  events: EventItem[]
-  loading?: boolean
-}>()
-
-const emit = defineEmits<{
-  changed: []
-}>()
-
-type FeedTab = 'attention' | 'upcoming'
-
-const activeTab = ref<FeedTab>('attention')
-const attentionPanel = ref<InstanceType<typeof AttentionPanel> | null>(null)
-
-function onChanged() {
-  emit('changed')
-}
-
-/** Both feeds share the same events, so a change in one has to refresh both. */
-async function reloadAttention() {
-  await attentionPanel.value?.reload()
-}
-
-defineExpose({ reloadAttention })
-
-function selectTab(tab: FeedTab) {
-  activeTab.value = tab
-}
-
-function tabLabel(tab: FeedTab): string {
-  switch (tab) {
-    case 'attention':
-      return 'Требует внимания'
-    case 'upcoming':
-      return 'Ближайшие события'
-    default: {
-      const _exhaustive: never = tab
-      return _exhaustive
-    }
-  }
-}
+defineProps<{ events: EventItem[]; loading?: boolean }>()
+defineEmits<{ changed: [] }>()
+const today = new Date()
+const month = new Intl.DateTimeFormat('ru-RU', { month: 'long' }).format(today)
+const weekday = new Intl.DateTimeFormat('ru-RU', { weekday: 'long' }).format(today)
 </script>
-
 <template>
-  <section class="feed card">
-    <div class="tabs" role="tablist" aria-label="Лента календаря">
-      <button
-        v-for="tab in (['attention', 'upcoming'] as const)"
-        :id="`feed-tab-${tab}`"
-        :key="tab"
-        type="button"
-        class="tab"
-        role="tab"
-        :aria-selected="activeTab === tab"
-        :aria-controls="`feed-panel-${tab}`"
-        :tabindex="activeTab === tab ? 0 : -1"
-        :class="{ active: activeTab === tab }"
-        @click="selectTab(tab)"
-      >
-        {{ tabLabel(tab) }}
-      </button>
-    </div>
-
-    <div
-      id="feed-panel-attention"
-      class="panel"
-      role="tabpanel"
-      aria-labelledby="feed-tab-attention"
-      :hidden="activeTab !== 'attention'"
-    >
-      <AttentionPanel ref="attentionPanel" embedded @changed="onChanged" />
-    </div>
-
-    <div
-      id="feed-panel-upcoming"
-      class="panel"
-      role="tabpanel"
-      aria-labelledby="feed-tab-upcoming"
-      :hidden="activeTab !== 'upcoming'"
-    >
-      <UpcomingPanel embedded :events="events" :loading="loading" @changed="onChanged" />
-    </div>
-  </section>
+  <aside class="calendar-feed">
+    <section class="date-card" aria-label="Сегодня">
+      <span>Сегодня</span>
+      <div class="date-number">{{ today.getDate() }}</div>
+      <div class="date-caption">{{ month }}, {{ today.getFullYear() }}</div>
+      <span class="weekday">{{ weekday }}</span>
+    </section>
+    <UpcomingPanel class="agenda" :events="events" :loading="loading" @changed="$emit('changed')" />
+  </aside>
 </template>
-
 <style scoped>
-.feed {
-  padding: 1rem 1.2rem;
+.calendar-feed { display:flex; flex-direction:column; gap:16px; min-width:0; }
+.date-card { position:relative; overflow:hidden; isolation:isolate; border-radius:14px; background:var(--nav-active); padding:20px 24px; color:var(--on-highlight); min-height:208px; display:flex; flex-direction:column; }
+.date-card::after { content:''; position:absolute; z-index:-1; width:300px; height:220px; border-radius:50%; background:color-mix(in srgb, var(--highlight) 75%, var(--highlight-tint, white)); bottom:-125px; right:-36px; transform:rotate(-25deg); }
+.date-number { font:600 92px/1 Georgia,serif; letter-spacing:-5px; }
+.date-caption { font-size:20px; font-weight:600; }
+.weekday { color:inherit; text-transform:capitalize; }
+.agenda { flex:1; min-height:240px; }
+@container (width > 1090px) {
+  .agenda { contain:size; --agenda-list-limit:none; }
 }
-
-.tabs {
-  display: flex;
-  gap: 0.35rem;
-  margin-bottom: 0.85rem;
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 0.65rem;
-}
-
-.tab {
-  border: none;
-  background: transparent;
-  color: var(--muted);
-  padding: 0.45rem 0.75rem;
-  border-radius: 8px;
-  font-weight: 600;
-  transition: background var(--transition), color var(--transition);
-}
-
-.tab:hover {
-  background: var(--bg);
-  color: var(--text);
-}
-
-.tab.active {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-
-.panel[hidden] {
-  display: none;
-}
+@container (max-width:1090px) and (min-width:750px) { .calendar-feed { display:grid; grid-template-columns:minmax(240px,1fr) 2fr; align-items:start; } }
 </style>

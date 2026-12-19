@@ -1,5 +1,6 @@
-import { computed, ref, watch, type Ref } from 'vue'
+import { computed, getCurrentScope, onScopeDispose, ref, watch, type Ref } from 'vue'
 import { buildQuery, type TableQueryParams } from '@/api/client'
+import { fetchAllPages, TABLE_BATCH_SIZE } from '@/api/fetchAllPages'
 import { normalizeError } from '@/api/errors'
 import type { Paginated, TableQueryState } from '@/types'
 
@@ -28,7 +29,7 @@ function readPersistedState(
           : defaults.per_page,
       q: typeof parsed.q === 'string' ? parsed.q : defaults.q,
       sort: typeof parsed.sort === 'string' ? parsed.sort : parsed.sort === null ? null : defaults.sort,
-      direction: parsed.direction === 'desc' ? 'desc' : defaults.direction,
+      direction: parsed.direction === 'desc' || parsed.direction === 'asc' ? parsed.direction : defaults.direction,
       columnFilters:
         parsed.columnFilters && typeof parsed.columnFilters === 'object'
           ? { ...parsed.columnFilters }
@@ -58,8 +59,10 @@ function debounce<T extends (...args: never[]) => void>(fn: T, delayMs: number):
 export interface UseServerTableOptions<T> {
   tableId: string
   fetcher: (params: TableQueryParams) => Promise<Paginated<T>>
+  routeSearch?: () => unknown
   schemaVersion?: number
   debounceMs?: number
+  paginate?: boolean
   defaultPerPage?: number
   defaultSort?: { key: string; direction: 'asc' | 'desc' }
 }
@@ -67,7 +70,8 @@ export interface UseServerTableOptions<T> {
 export function useServerTable<T>(options: UseServerTableOptions<T>) {
   const schemaVersion = options.schemaVersion ?? DEFAULT_SCHEMA_VERSION
   const debounceMs = options.debounceMs ?? DEFAULT_DEBOUNCE_MS
-  const defaultPerPage = options.defaultPerPage ?? DEFAULT_PER_PAGE
+  const paginate = options.paginate ?? false
+  const defaultPerPage = paginate ? options.defaultPerPage ?? DEFAULT_PER_PAGE : TABLE_BATCH_SIZE
 
   const defaults: TableQueryState = {
     page: 1,
@@ -81,6 +85,10 @@ export function useServerTable<T>(options: UseServerTableOptions<T>) {
   const query = ref<TableQueryState>(
     readPersistedState(options.tableId, schemaVersion, defaults),
   ) as Ref<TableQueryState>
+  if (!paginate) {
+    query.value.page = 1
+    query.value.per_page = TABLE_BATCH_SIZE
+  }
   const debouncedQ = ref(query.value.q)
   const rows = ref([] as T[]) as Ref<T[]>
   const total = ref(0)
@@ -89,6 +97,7 @@ export function useServerTable<T>(options: UseServerTableOptions<T>) {
   const refreshing = ref(false)
   const error = ref('')
   let requestId = 0
+  if (getCurrentScope()) onScopeDispose(() => { requestId++ })
 
   const debouncedSyncQ = debounce((value: string) => {
     debouncedQ.value = value
@@ -109,6 +118,15 @@ export function useServerTable<T>(options: UseServerTableOptions<T>) {
     },
     { deep: true },
   )
+
+  // A selected search result is already complete. Apply it before the first request.
+  if (options.routeSearch) {
+    watch(options.routeSearch, (value) => {
+      if (typeof value !== 'string') return
+      setSearch(value)
+      debouncedQ.value = value
+    }, { immediate: true })
+  }
 
   const requestParams = computed<TableQueryParams>(() => {
     const params: TableQueryParams = {
@@ -136,8 +154,10 @@ export function useServerTable<T>(options: UseServerTableOptions<T>) {
     error.value = ''
 
     try {
-      const result = await options.fetcher(requestParams.value)
-      if (currentId !== requestId) return
+      const result = paginate
+        ? await options.fetcher(requestParams.value)
+        : await fetchAllPages(options.fetcher, requestParams.value, () => currentId === requestId)
+      if (!result || currentId !== requestId) return
       rows.value = result.items
       total.value = result.total
       pages.value = result.pages
@@ -156,7 +176,8 @@ export function useServerTable<T>(options: UseServerTableOptions<T>) {
     }
   }
 
-  watch(requestParams, () => {
+  // Replacing query while typing should not re-fetch the previous search.
+  watch(() => JSON.stringify(requestParams.value), () => {
     void load()
   }, { immediate: true })
 
@@ -172,6 +193,10 @@ export function useServerTable<T>(options: UseServerTableOptions<T>) {
     }
     if (patch.sort !== undefined && patch.page === undefined && patch.sort !== query.value.sort) {
       next.page = 1
+    }
+    if (!paginate) {
+      next.page = 1
+      next.per_page = TABLE_BATCH_SIZE
     }
     query.value = next
   }
@@ -226,6 +251,7 @@ export function useServerTable<T>(options: UseServerTableOptions<T>) {
   }
 
   return {
+    paginate,
     query,
     debouncedQ,
     rows,

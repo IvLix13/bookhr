@@ -11,7 +11,11 @@ beforeEach(() => {
   vi.clearAllMocks()
   mock.canEdit = true
   mock.columns.mockResolvedValue(Array.from({ length: 50 }, (_, i) => ({ id: i + 1, title: `Этап ${i + 1}`, field_type: 'stage', version: 1, is_archived: false })))
-  mock.employees.mockImplementation(async ({ page, q }) => ({ items: people.filter(p => p.full_name.includes(q)).slice((page - 1) * 25, page * 25), pages: 5 }))
+  mock.employees.mockImplementation(async ({ page, per_page, q }) => {
+    const matches = people.filter(p => p.full_name.includes(q))
+    return { items: matches.slice((page - 1) * per_page, page * per_page), page, per_page,
+      pages: Math.ceil(matches.length / per_page), total: matches.length }
+  })
   mock.create.mockResolvedValue({ id: 99 })
 })
 async function setup() {
@@ -20,7 +24,7 @@ async function setup() {
   await w.findAll('input[type=radio]')[0]!.setValue()
   await w.findAll('nav button')[1]!.trigger('click'); await flushPromises()
   expect(mock.employees).toHaveBeenLastCalledWith(expect.objectContaining({ active_only: true }))
-  expect(w.findAll('input[type=radio]')).toHaveLength(24)
+  expect(w.findAll('input[type=radio]')).toHaveLength(119)
   await w.findAll('input[type=radio]')[0]!.setValue()
   await w.findAll('nav button')[2]!.trigger('click'); await flushPromises()
   return w
@@ -68,12 +72,12 @@ it('shows missing dates even when search hides them', async () => {
   expect(w.findAll('.row')).toHaveLength(51)
   expect(mock.create).not.toHaveBeenCalled()
 })
-it('uses server pages for 120 employees', async () => {
+it('lists 120 employees without page controls', async () => {
   const w = mount(View, { global: { stubs: { OnboardingDialog: { template: '<div><slot /></div>' } } } })
   await flushPromises()
-  await w.findAll('.pagination button')[1]!.trigger('click'); await flushPromises()
-  expect(mock.employees).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 }))
-  expect(w.text()).toContain('Сотрудник 26')
+  expect(w.find('.pagination').exists()).toBe(false)
+  expect(w.findAll('input[type=radio]')).toHaveLength(120)
+  expect(w.text()).toContain('Сотрудник 120')
 })
 
 it('lets a viewer save through the wizard without showing draft export', async () => {

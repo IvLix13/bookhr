@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useUiStore } from '@/stores/ui'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import CalendarFeedPanel from '@/components/CalendarFeedPanel.vue'
@@ -22,7 +23,7 @@ const events = ref<EventItem[]>([])
 const upcoming = ref<EventItem[]>([])
 const selectedDate = ref<string | null>(null)
 const dayModalOpen = ref(false)
-const feedPanel = ref<InstanceType<typeof CalendarFeedPanel> | null>(null)
+const ui = useUiStore()
 
 const calendarResource = useAsyncResource<{ events: EventItem[]; upcoming: EventItem[] }>()
 
@@ -71,24 +72,26 @@ function closeEventModal() {
 
 async function onDayChanged() {
   await loadEvents()
-  await feedPanel.value?.reloadAttention()
+  ui.refreshAttention()
 }
 
 async function onEventChanged() {
   await loadEvents()
-  await feedPanel.value?.reloadAttention()
+  ui.refreshAttention()
 }
 
 async function onFeedChanged() {
   await loadEvents()
+  ui.refreshAttention()
 }
+watch(() => ui.calendarRevision, loadEvents)
 
 onMounted(loadEvents)
 </script>
 
 <template>
   <div class="calendar-page">
-    <p v-if="auth.user?.role === 'viewer' && auth.user.calendar_access?.available === false" role="status">Не удалось определить ваш отдел. Обратитесь к администратору.</p>
+    <p class="calendar-warning" v-if="auth.user?.role === 'viewer' && auth.user.calendar_access?.available === false" role="status">Не удалось определить ваш отдел. Обратитесь к администратору.</p>
     <PageState
       :loading="calendarResource.isLoading()"
       :refreshing="calendarResource.isRefreshing()"
@@ -104,7 +107,6 @@ onMounted(loadEvents)
       />
     </PageState>
     <CalendarFeedPanel
-      ref="feedPanel"
       :events="upcoming"
       :loading="calendarResource.isBusy()"
       @changed="onFeedChanged"
@@ -125,8 +127,11 @@ onMounted(loadEvents)
 </template>
 
 <style scoped>
-.calendar-page {
-  display: grid;
-  gap: 1rem;
-}
+
+.calendar-page { display:grid; grid-template-columns:minmax(0,1fr) clamp(300px, 25cqi, 340px); gap:16px; align-items:stretch; }
+.calendar-page > * { min-width:0; }
+.calendar-page > .page-state { display:grid; grid-template-columns:minmax(0,1fr); }
+.calendar-warning { grid-column:1/-1; }
+@container(max-width: 1090px) { .calendar-page { grid-template-columns:minmax(0,1fr); } }
+
 </style>

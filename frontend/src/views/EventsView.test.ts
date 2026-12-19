@@ -112,6 +112,22 @@ describe('EventsView event modal', () => {
     return wrapper
   }
 
+  it('keeps the page size selector and loads only the requested event page', async () => {
+    localStorage.clear()
+    const result = { items: [sampleEvent], total: 80, per_page: 25, pages: 4 }
+    events.mockResolvedValueOnce({ ...result, page: 1 }).mockResolvedValueOnce({ ...result, page: 2 })
+    const wrapper = await mountView()
+    expect(events).toHaveBeenCalledTimes(1)
+    expect(wrapper.get('.per-page select').element).toHaveProperty('value', '25')
+    await wrapper.get('[aria-label="Следующая страница"]').trigger('click')
+    await flushPromises()
+    expect(events).toHaveBeenCalledTimes(2)
+    expect(events).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2, per_page: 25 }))
+    expect(wrapper.get('.page-indicator').text()).toBe('2 / 4')
+    wrapper.unmount()
+    localStorage.clear()
+  })
+
   it('opens detail modal from event query', async () => {
     routeState.query = { event: '42' }
     await mountView()
@@ -183,7 +199,7 @@ describe('EventsView event modal', () => {
 
   it('shows create button for editors and opens create query', async () => {
     const wrapper = await mountView('hr')
-    const button = wrapper.get('header .btn')
+    const button = wrapper.get('.data-table-toolbar .btn')
     expect(button.text()).toBe('Создать мероприятие')
     await button.trigger('click')
     expect(replace).toHaveBeenCalledWith({
@@ -193,7 +209,7 @@ describe('EventsView event modal', () => {
 
   it('hides create button for viewers', async () => {
     const wrapper = await mountView('viewer')
-    expect(wrapper.find('header .btn').exists()).toBe(false)
+    expect(wrapper.find('.data-table-toolbar .btn').exists()).toBe(false)
   })
 
   it('requests planned-nearest sort by default', async () => {
@@ -215,3 +231,4 @@ describe('EventsView event modal', () => {
     expect(document.body.textContent).toContain('Название')
   })
 })
+

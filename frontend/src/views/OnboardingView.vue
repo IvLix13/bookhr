@@ -2,6 +2,7 @@
 import { useRouter, useRoute } from 'vue-router'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { api } from '@/api/client'
+import { fetchAllPages } from '@/api/fetchAllPages'
 import { normalizeError } from '@/api/errors'
 import { useAuthStore } from '@/stores/auth'
 import OnboardingPlanCard from '@/components/OnboardingPlanCard.vue'
@@ -24,8 +25,6 @@ const selectedPlanId = ref<number | null>(null)
 const columns = ref<OnboardingColumn[]>([])
 const visibleColumns = computed(() => sortOnboardingColumns(columns.value.filter(c => !c.is_archived)))
 const plans = ref<OnboardingPlan[]>([])
-const page = ref(1)
-const pages = ref(0)
 const total = ref(0)
 const query = ref('')
 const loading = ref(false)
@@ -39,18 +38,17 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    const [structure, data] = await Promise.all([api.onboardingColumns(), api.onboardingPlans({ page: page.value, per_page: 25, q: query.value })])
-    if (id !== requestId) return
+    const [structure, data] = await Promise.all([
+      api.onboardingColumns(),
+      fetchAllPages(api.onboardingPlans, { q: query.value }, () => id === requestId),
+    ])
+    if (!data || id !== requestId) return
     columns.value = structure
-    if (page.value > data.pages && page.value > 1) { page.value = Math.max(1, data.pages); await load(); return }
     plans.value = data.items
     total.value = data.total
-    pages.value = data.pages
   } catch (err) { if (id === requestId) error.value = normalizeError(err) }
   finally { if (id === requestId) loading.value = false }
 }
-function search() { page.value = 1; void load() }
-function changePage(delta: number) { page.value += delta; void load() }
 function deleted() { selectedPlanId.value = null; void load() }
 async function downloadExcel() {
   exporting.value = true
@@ -65,14 +63,14 @@ async function downloadExcel() {
 }
 let dayTimer: ReturnType<typeof setInterval>
 onMounted(() => { if (route?.query?.plan) selectedPlanId.value = Number(route.query.plan); void load(); dayTimer = setInterval(() => { today.value = moscowToday() }, 60000) })
-onUnmounted(() => clearInterval(dayTimer))
+onUnmounted(() => { requestId++; clearInterval(dayTimer) })
 </script>
 
 <template>
   <section class="card onboarding-page">
-    <header><h2>План работы ввода в должность</h2></header>
+    
     <div class="toolbar">
-      <form @submit.prevent="search"><input v-model="query" aria-label="Поиск планов" placeholder="ФИО (от 2 символов)" /><button class="btn" :disabled="loading" style="display: flex; align-items: center; gap: 5px;"><Search></Search> Найти</button></form>
+      <form @submit.prevent="load"><input v-model="query" aria-label="Поиск планов" placeholder="ФИО (от 2 символов)" /><button class="btn" :disabled="loading" style="display: flex; align-items: center; gap: 5px;"><Search></Search> Найти</button></form>
       <button class="btn secondary" :disabled="departmentMissing" @click="router.push({ name: 'onboarding-create' })">+ Создать план</button>
       <button v-if="auth.canEdit()" class="btn secondary" @click="showColumns = !showColumns" style="display: flex; align-items: center; gap: 5px;"><Edit></Edit> Настроить этапы</button>
       <button v-if="auth.canEdit()" class="btn secondary" :disabled="exporting" @click="downloadExcel" style="display: flex; align-items: center; gap: 5px;"><Download></Download> {{ exporting ? 'Скачивание…' : 'Скачать Excel' }}</button>
@@ -87,7 +85,7 @@ onUnmounted(() => clearInterval(dayTimer))
       <div v-if="plans.length" class="plan-list" aria-label="Планы работы ввода в должность" :aria-busy="loading">
         <OnboardingPlanCard v-for="plan in plans" :key="plan.id" :plan="plan" :columns="visibleColumns" :today="today" @open="selectedPlanId = plan.id" />
       </div>
-      <footer class="toolbar"><span>Всего: {{ total }}</span><button class="btn secondary" :disabled="page <= 1" @click="changePage(-1)">Назад</button><span>{{ page }} / {{ pages || 1 }}</span><button class="btn secondary" :disabled="page >= pages" @click="changePage(1)">Далее</button></footer>
+      <footer class="toolbar">Всего: {{ total }}</footer>
     </template>
     <OnboardingPlanModal v-if="selectedPlanId !== null" :key="selectedPlanId" :plan-id="selectedPlanId" :columns="visibleColumns" :today="today" @close="selectedPlanId = null" @changed="load" @deleted="deleted" />
   </section>
@@ -103,3 +101,4 @@ header h2 { margin: 0; } header p { color: var(--muted); margin: .4rem 0 0; }
 .error { color: var(--danger); }
 @media (max-width: 640px) { .onboarding-page { padding: .8rem; } .toolbar form { width: 100%; } .toolbar input { flex: 1; width: 120px; } }
 </style>
+

@@ -51,7 +51,7 @@ const importColumns: ColumnDef<ImportRow>[] = [
   { key: 'row_number', label: 'Строка' },
   {
     key: 'full_name',
-    label: 'ФИО',
+    label: 'ФИО', emphasis: true,
     getValue: (row) => row.full_name ?? '—',
   },
   {
@@ -314,3 +314,4 @@ function candidateLabel(candidate: { full_name: string | null; title?: string | 
   background: var(--surface);
 }
 </style>
+

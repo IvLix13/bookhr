@@ -31,7 +31,7 @@ beforeEach(() => {
   mocks.preview.mockResolvedValue(preview)
   mocks.remove.mockResolvedValue(undefined)
   mocks.employeeRemove.mockResolvedValue(undefined)
-  mocks.employees.mockResolvedValue({ items: [{ id: 2, full_name: 'Иванов', hire_date: plan.hire_date, status: 'active' }], pages: 1 })
+  mocks.employees.mockResolvedValue({ items: [{ id: 2, full_name: 'Иванов', hire_date: plan.hire_date, status: 'active' }], pages: 1, total: 1, page: 1, per_page: 200 })
   mocks.create.mockResolvedValue(plan)
 })
 
@@ -230,7 +230,7 @@ describe('Onboarding modal workflows with real Teleport', () => {
     await dom().get('input').setValue('Иванов')
     await dom().get('form').trigger('submit')
     await flushPromises()
-    finish({ items: [{ id: 3, full_name: 'Устаревший' }], pages: 1 })
+    finish({ items: [{ id: 3, full_name: 'Устаревший' }], pages: 1, total: 1, page: 1, per_page: 200 })
     await flushPromises()
     expect(dom().text()).not.toContain('Устаревший')
     root.unmount()

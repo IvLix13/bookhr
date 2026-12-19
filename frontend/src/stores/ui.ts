@@ -26,5 +26,10 @@ export const useUiStore = defineStore('ui', () => {
     sidebarExpanded.value = !sidebarExpanded.value
   }
 
-  return { sidebarExpanded, toggleSidebar }
+  const attentionRevision = ref(0)
+  const calendarRevision = ref(0)
+  function refreshAttention() { attentionRevision.value++ }
+  function refreshCalendar() { calendarRevision.value++ }
+  return { sidebarExpanded, toggleSidebar, attentionRevision, calendarRevision, refreshAttention, refreshCalendar }
 })
+
