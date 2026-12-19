@@ -59,6 +59,7 @@ function debounce<T extends (...args: never[]) => void>(fn: T, delayMs: number):
 export interface UseServerTableOptions<T> {
   tableId: string
   fetcher: (params: TableQueryParams) => Promise<Paginated<T>>
+  routeSearch?: () => unknown
   schemaVersion?: number
   debounceMs?: number
   paginate?: boolean
@@ -117,6 +118,15 @@ export function useServerTable<T>(options: UseServerTableOptions<T>) {
     },
     { deep: true },
   )
+
+  // A selected search result is already complete. Apply it before the first request.
+  if (options.routeSearch) {
+    watch(options.routeSearch, (value) => {
+      if (typeof value !== 'string') return
+      setSearch(value)
+      debouncedQ.value = value
+    }, { immediate: true })
+  }
 
   const requestParams = computed<TableQueryParams>(() => {
     const params: TableQueryParams = {

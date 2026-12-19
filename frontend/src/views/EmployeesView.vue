@@ -19,17 +19,10 @@ const auth = useAuthStore()
 
 const table = useServerTable<Employee>({
   tableId: 'employees',
+  routeSearch: () => route.name === 'employees' ? route.query.q : undefined,
   fetcher: (params) => api.employees(params) as Promise<Paginated<Employee>>,
   defaultSort: { key: 'hire_date', direction: 'desc' },
 })
-
-const initialSearch = computed(() =>
-  typeof route.query.q === 'string' ? route.query.q : '',
-)
-
-if (initialSearch.value) {
-  table.setSearch(initialSearch.value)
-}
 
 const editing = ref<Employee | null>(null)
 const modalOpen = ref(false)

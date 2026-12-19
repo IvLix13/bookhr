@@ -23,6 +23,7 @@ const attentionTotal = ref<number | null>(null)
 const eventOpen = ref(false)
 const panel = ref<InstanceType<typeof AttentionPanel> | null>(null)
 const bell = ref<HTMLButtonElement | null>(null)
+const profile = ref<HTMLDetailsElement | null>(null)
 const attentionRoot = ref<HTMLElement | null>(null)
 const expanded = computed(() => sidebarExpanded.value && !compact.value)
 const title = computed(() => {
@@ -50,6 +51,10 @@ function recordsChanged() {
 function closeAttention(restoreFocus = false) {
   attentionOpen.value = false
   if (restoreFocus) bell.value?.focus()
+}
+function onSearchOpened() {
+  closeAttention()
+  if (profile.value) profile.value.open = false
 }
 function toggleAttention() {
   if (attentionOpen.value) closeAttention()
@@ -95,7 +100,7 @@ async function onLogout() {
       <header class="topbar">
         <h1>{{ title }}</h1>
         <div class="topbar-actions">
-          <GlobalSearch />
+          <GlobalSearch @opened="onSearchOpened" />
           <div ref="attentionRoot" class="attention-root">
             <button ref="bell" type="button" class="bell" :aria-label="bellLabel" :title="bellLabel" :aria-expanded="attentionOpen" aria-controls="header-attention" @click="toggleAttention">
               <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
@@ -106,7 +111,7 @@ async function onLogout() {
               <AttentionPanel v-if="auth.user" :key="auth.user.id" ref="panel" @total="attentionTotal = $event" @event-open="eventOpen = $event" @changed="onAttentionChanged" />
             </div>
           </div>
-          <details class="user-block">
+          <details ref="profile" class="user-block">
             <summary :title="userName">
               <span class="avatar" aria-hidden="true">{{ initials }}</span>
               <span class="profile-name">{{ userName }}</span><span aria-hidden="true" class="chevron">⌄</span>
@@ -133,8 +138,17 @@ main { min-width:0; padding:16px; container-type:inline-size; }
 .skip-link:focus { left:16px; top:16px; }
 .topbar { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:16px; min-height:52px; }
 .topbar h1 { margin:0; font-size:36px; line-height:44px; letter-spacing:-.8px; overflow-wrap:anywhere; }
-.topbar-actions { display:flex; align-items:center; gap:12px; flex-shrink:0; }
-.attention-root,.user-block { position:relative; }
+.topbar-actions {
+  position:relative;
+  container-type:inline-size;
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:12px;
+  flex:1 0 min(100%, 490px);
+  min-width:0;
+}
+.attention-root,.user-block { position:relative; flex:none; }
 .bell { position:relative; display:grid; place-items:center; width:44px; height:44px; background:white; border:1px solid var(--border); border-radius:10px; color:var(--text); }
 .bell:hover,.bell[aria-expanded=true] { background:var(--accent-soft); color:var(--accent); }
 .bell-count,.bell-unknown { position:absolute; top:-6px; right:-6px; background:var(--danger); color:white; min-width:20px; height:20px; border-radius:10px; padding:0 4px; font-size:11px; font-weight:700; display:grid; place-items:center; border:1px solid white; }
@@ -148,7 +162,10 @@ main { min-width:0; padding:16px; container-type:inline-size; }
 .chevron { color:var(--muted); }
 .profile-menu { position:absolute; top:54px; right:0; z-index:1001; padding:8px; }
 .profile-menu .btn { display:flex; align-items:center; gap:12px; }
-@media(max-width:1250px) { .topbar h1 { font-size:28px; line-height:36px; } .profile-name { display:none; } }
-@media(max-width:1000px) { .topbar { flex-wrap:wrap; } .topbar-actions { flex-wrap:wrap; gap:8px; } .attention-popover { position:fixed; top:112px; right:12px; max-height:calc(100dvh - 124px); } }
-@media(max-width:760px) { main { padding:12px; } .shell { --sidebar-width:64px; } .shell.sidebar-expanded { --sidebar-width: min(240px, 45vw); } .topbar-actions { width:100%; } .topbar-actions :deep(.search-trigger) { min-width:0; padding:8px; } .topbar-actions :deep(.search-trigger kbd), .topbar-actions :deep(.search-trigger-label) { display:none; } .attention-popover { position:fixed; top:112px; right:12px; max-height:calc(100dvh - 124px); } }
+@media(max-width:1250px) { .topbar h1 { font-size:28px; line-height:36px; } .profile-name { display:none; } .topbar-actions { flex-basis:min(100%, 295px); } }
+@media(max-width:1000px) { .topbar { flex-wrap:wrap; } .topbar-actions { gap:8px; } .attention-popover { position:fixed; top:112px; right:12px; max-height:calc(100dvh - 124px); } }
+@media(max-width:760px) { main { padding:12px; } .shell { --sidebar-width:64px; } .shell.sidebar-expanded { --sidebar-width: min(240px, 45vw); } .topbar-actions { flex-basis:100%; } .attention-popover { position:fixed; top:112px; right:12px; max-height:calc(100dvh - 124px); } }
+@container (max-width: 290px) {
+  .global-search.expanded ~ :is(.attention-root, .user-block) { opacity:0; pointer-events:none; }
+}
 </style>

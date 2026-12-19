@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onUnmounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import ContractEditForm from '@/components/ContractEditForm.vue'
 import DataTable from '@/components/DataTable.vue'
 import EventDetailModal from '@/components/EventDetailModal.vue'
@@ -13,12 +14,14 @@ import { useAuthStore } from '@/stores/auth'
 import { formatLocalDate, formatShortDate } from '@/utils/dates'
 import { getContractReportDisplayMeta } from '@/utils/statuses'
 
+const route = useRoute()
 const auth = useAuthStore()
 const editing = ref<ContractRow | null>(null)
 const modalOpen = ref(false)
 
 const table = useServerTable<ContractRow>({
   tableId: 'contracts',
+  routeSearch: () => route.name === 'contracts' ? route.query.q : undefined,
   fetcher: (params) => api.contracts(params) as Promise<Paginated<ContractRow>>,
   defaultSort: { key: 'end_date', direction: 'asc' },
 })
