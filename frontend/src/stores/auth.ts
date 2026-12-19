@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { api, setCsrfToken } from '@/api/client'
+import { ApiError } from '@/api/errors'
 import type { User } from '@/types'
 
 export const useAuthStore = defineStore('auth', () => {
@@ -34,12 +35,11 @@ export const useAuthStore = defineStore('auth', () => {
   async function logout() {
     try {
       await api.logout()
-    } catch {
-      // Session may already be gone; clear client state anyway.
-    } finally {
-      user.value = null
-      setCsrfToken(null)
+    } catch (error) {
+      // An expired session is already signed out. Other failures need a retry.
+      if (!(error instanceof ApiError && error.status === 401)) throw error
     }
+    clearSession()
   }
 
   function clearSession() {

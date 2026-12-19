@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import LogoutDialog from '@/components/LogoutDialog.vue'
 import AppearancePanel from '@/components/AppearancePanel.vue'
 import { useAppearance } from '@/composables/useAppearance'
 import GlobalSearch from '@/components/GlobalSearch.vue'
@@ -9,7 +10,7 @@ import ToastViewport from '@/components/ToastViewport.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
 import { storeToRefs } from 'pinia'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { isSidebarNavItemActive, sidebarNavItems } from '@/config/sidebarNav'
 import { MODULE_LABELS } from '@/utils/labels'
 import Exit from '@/components/icons/Exit.vue'
@@ -17,8 +18,8 @@ import Exit from '@/components/icons/Exit.vue'
 const auth = useAuthStore()
 const ui = useUiStore()
 const appearanceOpen = ref(false)
+const logoutOpen = ref(false)
 const { preferences, update, reducedMotion, storageError } = useAppearance(() => auth.user?.id)
-const router = useRouter()
 const route = useRoute()
 const { sidebarExpanded } = storeToRefs(ui)
 const compact = ref(false)
@@ -75,8 +76,8 @@ function keyboard(event: KeyboardEvent) {
 }
 function onAttentionChanged() { ui.refreshCalendar() }
 watch(() => ui.attentionRevision, () => { void panel.value?.reload() })
-watch(() => route.name, () => { appearanceOpen.value = false; closeAttention(); void panel.value?.reload() })
-watch(() => auth.user?.id, () => { appearanceOpen.value = false; attentionTotal.value = null; closeAttention(); eventOpen.value = false })
+watch(() => route.name, () => { logoutOpen.value = false; appearanceOpen.value = false; closeAttention(); void panel.value?.reload() })
+watch(() => auth.user?.id, () => { logoutOpen.value = false; appearanceOpen.value = false; attentionTotal.value = null; closeAttention(); eventOpen.value = false })
 onMounted(() => {
   adjustLayout()
   window.addEventListener('resize', adjustLayout)
@@ -90,9 +91,11 @@ onBeforeUnmount(() => {
   document.removeEventListener('pointerdown', outside)
   document.removeEventListener('keydown', keyboard)
 })
-async function onLogout() {
-  await auth.logout()
-  await router.push({ name: 'login' })
+function openLogout() {
+  closeHeaderMenus()
+  // The menu item is hidden once the profile closes. Restore focus to its summary instead.
+  profile.value?.querySelector('summary')?.focus()
+  logoutOpen.value = true
 }
 </script>
 
@@ -133,7 +136,7 @@ async function onLogout() {
               <span class="profile-name">{{ userName }}</span><span aria-hidden="true" class="chevron">⌄</span>
             </summary>
             <div class="profile-menu card">
-              <button class="btn ghost" type="button" @click="onLogout">Выйти <Exit /></button>
+              <button class="btn ghost" type="button" aria-haspopup="dialog" @click="openLogout">Выйти <Exit /></button>
             </div>
           </details>
         </div>
@@ -143,6 +146,9 @@ async function onLogout() {
       </RouterView>
     </main>
     <Teleport to="body">
+      <Transition name="modal">
+        <LogoutDialog v-if="logoutOpen" @close="logoutOpen = false" />
+      </Transition>
       <Transition name="appearance">
         <AppearancePanel v-if="appearanceOpen" :settings="preferences" :reduced-motion="reducedMotion"
           :storage-error="storageError" @change="update" @close="appearanceOpen = false" />
