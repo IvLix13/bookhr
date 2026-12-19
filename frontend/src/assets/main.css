@@ -33,7 +33,9 @@
   --sidebar-bg: #231E1A;
   --agenda-bg: #232527;
   --nav-active: linear-gradient(115deg, #F2C194, #E39D61);
+  --day-start: #CA7A43;
   --day-selected: #B46D3C;
+  --day-end: #84512D;
   --glow: #D48649;
   --on-dark: #FFF;
   --on-dark-muted: #DED7D1;

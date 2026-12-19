@@ -193,8 +193,9 @@ header svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke
 .day-button.selected:not(.today) { box-shadow: inset 0 0 0 2px var(--accent); border-radius: 7px; }
 .day-button:focus-visible { outline-offset: -3px; }
 .day-button.today {
-  background: linear-gradient(145deg, var(--day-selected), color-mix(in srgb, var(--day-selected) 72%, black));
-  border-radius: 7px;
+  background: linear-gradient(155deg, var(--day-start), var(--day-selected) 32%, var(--day-end));
+  border-radius: 8px;
+  padding: 8px clamp(3px, 50cqi - 50px, 7px);
   color: white;
   outline-color: white;
 }
@@ -238,6 +239,7 @@ html[data-theme="dark"] .event-chip[data-tone="rose"] { --chip-bg: var(--danger-
   font: bold 10px/11px system-ui, sans-serif;
 }
 .more { padding-left: 7px; font-size: 12px; font-weight: 600; }
+.today .more { align-self: flex-start; padding: 1px 7px; background: var(--day-end); border-radius: 6px; }
 @container (max-width: 125px) {
   .day-button { padding-inline: 3px; }
   .event-chip { padding-inline: 3px; column-gap: 3px; }

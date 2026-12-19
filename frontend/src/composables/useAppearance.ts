@@ -61,17 +61,28 @@ function contrast(a: string, b: string) {
 }
 
 // Preserve the user's swatch. Adjust the ink independently on light and dark surfaces.
-function readable(color: string, background: string, toward: string) {
+function readable(color: string, background: string, toward: string, minContrast = 4.5) {
   for (let i = 0; i < 20; i++) {
     const candidate = mix(color, toward, i / 20)
-    if (contrast(candidate, background) >= 4.5) return candidate
+    if (contrast(candidate, background) >= minContrast) return candidate
   }
   return toward
+}
+
+function todayColors(highlight: string, accent: string) {
+  // Keep the top lighter than the base, even for two identical or very dark swatches.
+  const blend = readable(mix(accent, highlight, 0.48), '#000000', '#ffffff', 5)
+  const start = readable(blend, '#ffffff', '#000000', 3.2)
+  const end = readable(accent, '#ffffff', '#000000', 6.4)
+  return { start, middle: mix(start, end, 0.35), end }
 }
 
 export function themeColors({ mode, highlight, accent }: Appearance) {
   const dark = mode === 'dark'
   const original = highlight === defaults.highlight && accent === defaults.accent
+  const today = original
+    ? { start: '#ca7a43', middle: '#b46d3c', end: '#84512d' }
+    : todayColors(highlight, accent)
   const soft = dark ? mix('#20242b', highlight, 0.13) : original ? '#fff0e1' : mix('#ffffff', highlight, 0.16)
   const ink = readable(accent, soft, dark ? '#ffffff' : '#000000')
   const onHighlight = contrast(highlight, '#231e1a') >= 4.5 ? '#231e1a'
@@ -87,7 +98,9 @@ export function themeColors({ mode, highlight, accent }: Appearance) {
     '--accent-fill': accent,
     '--on-accent': contrast(accent, '#ffffff') >= 4.5 ? '#ffffff' : '#000000',
     '--accent-soft': soft,
-    '--day-selected': original ? '#b46d3c' : readable(accent, '#ffffff', '#000000'),
+    '--day-start': today.start,
+    '--day-selected': today.middle,
+    '--day-end': today.end,
     '--sidebar-bg': original && !dark ? '#231e1a' : mix(dark ? '#0c0e12' : '#19191b', accent, 0.10),
     '--sidebar-accent': readable(highlight, '#27292e', '#ffffff'),
     '--bg': dark ? '#14171c' : original ? '#f9f4f0' : mix('#f7f8fa', highlight, 0.07),
