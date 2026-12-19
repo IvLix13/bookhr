@@ -94,4 +94,52 @@ describe('MonthCalendar', () => {
     expect(chip.classes()).toContain('event-chip--overdue')
     expect(chip.classes()).not.toContain('event-chip--past')
   })
+
+  it.each([
+    [2027, 1, 28, 28, '2027-02-01', '2027-02-28'],
+    [2026, 11, 35, 31, '2026-11-30', '2027-01-03'],
+    [2027, 4, 42, 31, '2027-04-26', '2027-06-06'],
+    [2028, 1, 35, 29, '2028-01-31', '2028-03-05'],
+  ] as const)('renders complete weeks for %i, month index %i', (year, month, size, active, first, last) => {
+    const wrapper = mount(MonthCalendar, { props: { events: [], month: new Date(year, month, 1) } })
+    const cells = wrapper.findAll('.day-number')
+    expect(cells).toHaveLength(size)
+    expect(cells[0]!.attributes('datetime')).toBe(first)
+    expect(cells.at(-1)!.attributes('datetime')).toBe(last)
+    expect(wrapper.findAll('.day-button')).toHaveLength(active)
+    expect(wrapper.find('.muted button').exists()).toBe(false)
+  })
+
+  it('navigates across the year boundary without changing the selected day', async () => {
+    const wrapper = mount(MonthCalendar, {
+      props: { events: [], month: new Date(2026, 11, 31), selectedDate: '2026-12-04' },
+    })
+    await wrapper.get('[aria-label="Следующий месяц"]').trigger('click')
+    expect(wrapper.emitted('changeMonth')).toEqual([[new Date(2027, 0, 1)]])
+    expect(wrapper.get('.selected time').attributes('datetime')).toBe('2026-12-04')
+    expect(wrapper.emitted('selectDay')).toBeUndefined()
+  })
+
+  it('shortens automatic previews but keeps the full title, name and overdue status accessible', () => {
+    const name = 'Волков Иван Алексеевич'
+    const title = 'Подготовка документов для паспорта: ' + name
+    const event = makeEvent({
+      title, employee_name: name, source: 'rule', event_type: 'passport', effective_status: 'overdue',
+    })
+    const wrapper = mount(MonthCalendar, { props: { events: [event], month: new Date(2026, 6, 1) } })
+    expect(wrapper.get('.chip-title').text()).toBe('Паспорт')
+    expect(wrapper.get('.chip-person').text()).toBe('Волков И. А.')
+    expect(wrapper.get('.event-chip').attributes('title')).toContain(title)
+    expect(wrapper.get('.day-button:has(.event-chip)').attributes('aria-label')).toContain('Просрочено')
+  })
+
+  it('preserves custom titles, shows three previews and opens the day from the remaining count', async () => {
+    const events = Array.from({ length: 8 }, (_, id) => makeEvent({ id, title: 'Встреча ' + id }))
+    const wrapper = mount(MonthCalendar, { props: { events, month: new Date(2026, 6, 1) } })
+    expect(wrapper.findAll('.chip-title').map(chip => chip.text())).toEqual(['Встреча 0', 'Встреча 1', 'Встреча 2'])
+    expect(wrapper.find('.chip-person').exists()).toBe(false)
+    expect(wrapper.get('.more').text()).toBe('+5')
+    await wrapper.get('.more').trigger('click')
+    expect(wrapper.emitted('selectDay')).toEqual([[new Date(2026, 6, 24)]])
+  })
 })

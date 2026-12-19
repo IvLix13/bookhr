@@ -128,9 +128,10 @@ onMounted(loadEvents)
 
 <style scoped>
 
-.calendar-page { display:grid; grid-template-columns:minmax(0,1fr) minmax(300px, 340px); gap:16px; align-items:stretch; }
+.calendar-page { display:grid; grid-template-columns:minmax(0,1fr) clamp(300px, 25cqi, 340px); gap:16px; align-items:stretch; }
 .calendar-page > * { min-width:0; }
+.calendar-page > .page-state { display:grid; grid-template-columns:minmax(0,1fr); }
 .calendar-warning { grid-column:1/-1; }
-@container(max-width: 1130px) { .calendar-page { grid-template-columns:minmax(0,1fr); } }
+@container(max-width: 1090px) { .calendar-page { grid-template-columns:minmax(0,1fr); } }
 
 </style>
