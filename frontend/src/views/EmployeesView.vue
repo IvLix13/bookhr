@@ -180,8 +180,6 @@ async function removeEmployee() {
         row-clickable
         :loading="table.loading.value"
         :total="table.total.value"
-        :page="table.query.value.page"
-        :per-page="table.query.value.per_page"
         :sort-key="table.query.value.sort"
         :sort-dir="table.query.value.direction"
         :search="table.query.value.q"
@@ -200,13 +198,7 @@ async function removeEmployee() {
         + Добавить сотрудника
       </button>
       </template>
-        <template #cell-index="{ row }">
-          {{
-            (table.query.value.page - 1) * table.query.value.per_page +
-            table.rows.value.indexOf(row) +
-            1
-          }}
-        </template>
+        <template #cell-index="{ index }">{{ index + 1 }}</template>
         <template #cell-passport="{ row }">
           <StatusBadge
             :label="formatShortDate(row.passport_until)"

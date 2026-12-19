@@ -12,7 +12,7 @@ import { useToast } from '@/composables/useToast'
 import type { ColumnDef } from '@/composables/useDataTable'
 import type { EventItem, Paginated, TableQueryState } from '@/types'
 import { formatLocalDate, formatShortDate } from '@/utils/dates'
-import { MODULE_LABELS, labelEventSource, labelEventType } from '@/utils/labels'
+import { MODULE_LABELS, labelEventType } from '@/utils/labels'
 import { getEventStatusMeta, resolveEventStatus } from '@/utils/statuses'
 import { useAuthStore } from '@/stores/auth'
 import Chekmark from '@/components/icons/Chekmark.vue'
@@ -26,6 +26,7 @@ const completingId = ref<number | null>(null)
 
 const table = useServerTable<EventItem>({
   tableId: 'events',
+  paginate: true,
   schemaVersion: 3,
   fetcher: (params) => api.events(params) as Promise<Paginated<EventItem>>,
   defaultSort: { key: 'planned_nearest', direction: 'asc' },
@@ -205,6 +206,7 @@ async function onCreated() {
       <DataTable
         mode="server"
         table-id="events"
+        :paginate="table.paginate"
         :columns="columns"
         :rows="table.rows.value"
         row-key="id"

@@ -128,8 +128,6 @@ async function unlockUser(row: UserListItem) {
         row-key="id"
         :loading="table.loading.value"
         :total="table.total.value"
-        :page="table.query.value.page"
-        :per-page="table.query.value.per_page"
         :sort-key="table.query.value.sort"
         :sort-dir="table.query.value.direction"
         :search="table.query.value.q"

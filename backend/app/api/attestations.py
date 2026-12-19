@@ -95,7 +95,7 @@ def register_routes(bp):
         query = apply_employment_name_search(query, q)
         if sort == "full_name":
             query = join_current_person_name(query)
-        query = apply_sort(query, ATTESTATION_SORT_FIELDS, sort, direction)
+        query = apply_sort(query, ATTESTATION_SORT_FIELDS, sort, direction).order_by(Employment.id)
         pagination = query.paginate(page=page, per_page=per_page, error_out=False)
         ids = [employment.id for employment in pagination.items]
         keys = [

@@ -234,7 +234,7 @@ function getDisplayValue(row: T, column: ColumnDef<T>): string {
 }
 
 const showPaginator = computed(
-  () => (isServer.value || props.paginate) && displayTotal.value > 0,
+  () => props.paginate && displayTotal.value > 0,
 )
 
 const rangeStart = computed(() => {
@@ -247,6 +247,13 @@ const rangeEnd = computed(() =>
 )
 
 const tableWrapRef = ref<HTMLElement | null>(null)
+
+watch(
+  [() => props.search, () => props.sortKey, () => props.sortDir, () => props.columnFilters],
+  () => {
+    if (isServer.value && !props.paginate && tableWrapRef.value) tableWrapRef.value.scrollTop = 0
+  },
+)
 
 function isHighlighted(row: T, index: number): boolean {
   if (props.highlightRowKey == null) return false
@@ -343,6 +350,7 @@ watch(
               <slot
                 :name="`cell-${column.key}`"
                 :row="row"
+                :index="index"
                 :value="column.getValue ? column.getValue(row) : (row as Record<string, unknown>)[column.key]"
                 :display="getDisplayValue(row, column)"
               >
@@ -354,10 +362,11 @@ watch(
       </table>
     </div>
 
-    <footer v-if="showPaginator || $slots['footer-info']" class="data-table-footer">
+    <footer v-if="(isServer && displayTotal > 0) || showPaginator || $slots['footer-info']" class="data-table-footer">
       <div v-if="showPaginator" class="data-table-range">
         {{ rangeStart }}–{{ rangeEnd }} из {{ displayTotal }}
       </div>
+      <div v-else-if="isServer" class="data-table-range">Всего: {{ displayTotal }}</div>
       <div v-if="showPaginator" class="data-table-pagination">
         <button
           type="button"

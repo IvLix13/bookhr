@@ -155,11 +155,7 @@ async function confirmDelete() {
   try {
     await api.deleteReward(reward.id)
     deleteTarget.value = null
-    if (table.rows.value.length === 1 && table.query.value.page > 1) {
-      table.setPage(table.query.value.page - 1)
-    } else {
-      await table.reload()
-    }
+    await table.reload()
   } catch (err) {
     deleteError.value = normalizeError(err)
   } finally {
@@ -245,8 +241,6 @@ async function downloadPersonalizedExport() {
         row-key="id"
         :loading="table.loading.value"
         :total="table.total.value"
-        :page="table.query.value.page"
-        :per-page="table.query.value.per_page"
         :sort-key="table.query.value.sort"
         :sort-dir="table.query.value.direction"
         :search="table.query.value.q"

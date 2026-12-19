@@ -112,6 +112,22 @@ describe('EventsView event modal', () => {
     return wrapper
   }
 
+  it('keeps the page size selector and loads only the requested event page', async () => {
+    localStorage.clear()
+    const result = { items: [sampleEvent], total: 80, per_page: 25, pages: 4 }
+    events.mockResolvedValueOnce({ ...result, page: 1 }).mockResolvedValueOnce({ ...result, page: 2 })
+    const wrapper = await mountView()
+    expect(events).toHaveBeenCalledTimes(1)
+    expect(wrapper.get('.per-page select').element).toHaveProperty('value', '25')
+    await wrapper.get('[aria-label="Следующая страница"]').trigger('click')
+    await flushPromises()
+    expect(events).toHaveBeenCalledTimes(2)
+    expect(events).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2, per_page: 25 }))
+    expect(wrapper.get('.page-indicator').text()).toBe('2 / 4')
+    wrapper.unmount()
+    localStorage.clear()
+  })
+
   it('opens detail modal from event query', async () => {
     routeState.query = { event: '42' }
     await mountView()

@@ -22,6 +22,28 @@ describe('PassportsView editor permissions', () => {
     return wrapper
   }
 
+  it('shows all 401 matching passports despite a saved page and page size', async () => {
+    localStorage.setItem('bookuchet:table:passports:v1', JSON.stringify({
+      page: 3, per_page: 25, q: 'Иванов', sort: 'valid_from', direction: 'desc',
+    }))
+    const rows = Array.from({ length: 401 }, (_, i) => ({
+      id: i + 1, person_uuid: String(i + 1), full_name: 'Иванов ' + (i + 1), status: 'ok',
+    }))
+    passports.mockImplementation(async ({ page, per_page }) => ({
+      items: rows.slice((page - 1) * per_page, page * per_page), total: rows.length,
+      pages: Math.ceil(rows.length / per_page), page, per_page,
+    }))
+    const wrapper = await render('viewer')
+    expect(passports.mock.calls.map(([params]) => params)).toEqual([1, 2, 3].map(page => ({
+      page, per_page: 200, q: 'Иванов', sort: 'valid_from', direction: 'desc',
+    })))
+    expect(wrapper.findAll('.data-table-row')).toHaveLength(401)
+    expect(wrapper.get('.data-table-row:last-child').text()).toContain('Иванов 401')
+    expect(wrapper.get('.data-table-range').text()).toBe('Всего: 401')
+    expect(wrapper.find('.data-table-pagination, .per-page').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it.each(['hr', 'admin'] as const)('opens an editor for %s and reloads after save', async role => {
     const wrapper = await render(role)
     expect(wrapper.text()).toContain('Доп. статус 1')

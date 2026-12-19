@@ -176,7 +176,7 @@ def register_routes(bp):
         if sort == "full_name":
             query = join_current_person_name(query)
 
-        query = apply_sort(query, CONTRACT_SORT_FIELDS, sort, direction)
+        query = apply_sort(query, CONTRACT_SORT_FIELDS, sort, direction).order_by(Contract.id)
         return api_response(paginate_query(query, contract_to_dict, page, per_page))
 
     @bp.post("/contracts")
@@ -268,7 +268,7 @@ def register_routes(bp):
             query = join_current_person_name(query)
 
         if sort in GRADE_COMPUTED_SORTS:
-            employments = query.all()
+            employments = query.order_by(Employment.id).all()
             _sort_employments_by_grade_computed(employments, sort, direction)
             rows = [grade_row_to_dict(employment) for employment in employments]
             return api_response(paginate_sequence(rows, page, per_page))
@@ -281,7 +281,7 @@ def register_routes(bp):
                     GradeCatalog.id == EmployeeGradeHistory.grade_id,
                 )
 
-        query = apply_sort(query, GRADE_SORT_FIELDS, sort, direction)
+        query = apply_sort(query, GRADE_SORT_FIELDS, sort, direction).order_by(Employment.id)
         return api_response(paginate_query(query, grade_row_to_dict, page, per_page))
 
     @bp.get("/grade-catalog")
@@ -414,7 +414,7 @@ def register_routes(bp):
             sort_sequence_with_nulls_last(rows, lambda row: row["status"], reverse=direction == "desc")
             return api_response(paginate_sequence(rows, page, per_page))
 
-        query = apply_sort(query, PASSPORT_SORT_FIELDS, sort, direction)
+        query = apply_sort(query, PASSPORT_SORT_FIELDS, sort, direction).order_by(Employment.id)
         return api_response(
             paginate_query(
                 query,
@@ -510,7 +510,7 @@ def register_routes(bp):
             query = join_current_person_name(query)
 
         if sort in {"tenure_years", "continuous_tenure_years"}:
-            employments = query.all()
+            employments = query.order_by(Employment.id).all()
             rows_by_id, total_tenure_by_id = build_tenure_rows(employments)
             if sort == "tenure_years":
                 sort_sequence_with_nulls_last(
@@ -527,7 +527,7 @@ def register_routes(bp):
             rows = [rows_by_id[employment.id] for employment in employments]
             return api_response(paginate_sequence(rows, page, per_page))
 
-        query = apply_sort(query, TENURE_SORT_FIELDS, sort, direction)
+        query = apply_sort(query, TENURE_SORT_FIELDS, sort, direction).order_by(Employment.id)
         pagination = query.paginate(page=page, per_page=per_page, error_out=False)
         page_employments = list(pagination.items)
         rows_by_id, _ = build_tenure_rows(page_employments)

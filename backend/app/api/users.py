@@ -62,7 +62,7 @@ def register_routes(bp):
         if is_active is not None and is_active != "":
             query = query.filter(User.is_active.is_(is_active.lower() == "true"))
 
-        query = apply_sort(query, USER_SORT_FIELDS, sort, direction)
+        query = apply_sort(query, USER_SORT_FIELDS, sort, direction).order_by(User.id)
         return api_response(paginate_query(query, user_admin_to_dict, page, per_page))
 
     @bp.post("/users")
